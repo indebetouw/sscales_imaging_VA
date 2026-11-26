@@ -44,3 +44,15 @@ ngc5236  ngc5236_9
 ngc5236  ngc5236_10
 ngc5236  ngc5236_11
 ngc5236  ngc5236_12
+
+
+### NGC0300 ###
+ngc0300	            ngc0300_1
+ngc0300	            ngc0300_2
+ngc0300	            ngc0300_3
+ngc0300	            ngc0300_4
+ngc0300	            ngc0300_5
+ngc0300	            ngc0300_6
+ngc0300	            ngc0300_7
+ngc0300	            ngc0300_8
+ngc0300	            ngc0300_9

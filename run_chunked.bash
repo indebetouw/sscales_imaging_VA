@@ -492,12 +492,42 @@ echo "Using conda environment: $(which python)"
 stage_mode="${stagestring:-}"
 stage_mode="${stage_mode//[[:space:]]/}"
 
+echo "================ run_chunked diagnostics begin ================"
+echo "timestamp_utc=$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+echo "hostname=$(hostname)"
+echo "pwd=$PWD"
+echo "script_path=$0"
+echo "script_realpath=$(readlink -f "$0" 2>/dev/null || echo "$0")"
+echo "script_md5=$(md5sum "$0" 2>/dev/null | awk '{print $1}' || echo 'unavailable')"
+echo "slurm_job_id=${SLURM_JOB_ID:-unset}"
+echo "slurm_array_task_id=${SLURM_ARRAY_TASK_ID:-unset}"
+echo "slurm_job_name=${SLURM_JOB_NAME:-unset}"
+echo "target=$target config=$config product=$product"
+echo "stagestring_raw='${stagestring:-}' stage_mode='${stage_mode}'"
+echo "code_dir=$code_dir"
+echo "job_workdir=$job_workdir"
+echo "job_tmpdir=$job_tmpdir"
+echo "which_python=$(which python)"
+echo "python_version=$(python -V 2>&1)"
+echo "conda_prefix=${CONDA_PREFIX:-unset}"
+echo "PATH=$PATH"
+echo "================= run_chunked diagnostics end ================="
+
 echo "calling ${code_dir}/run_chunk.py $target $config $product $stagestring $SLURM_ARRAY_TASK_ID"
 
+run_chunk_cmd=(python -u "${code_dir}/run_chunk.py" "$target" "$config" "$product" "$stagestring" "$SLURM_ARRAY_TASK_ID")
+echo "run_chunk_cmd=${run_chunk_cmd[*]}"
+
 if [[ "$stage_mode" == "I" ]]; then
-    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 TMPDIR="$job_tmpdir" mpirun --mca btl_vader_single_copy_mechanism none -x OMP_NUM_THREADS -x OPENBLAS_NUM_THREADS -x TMPDIR -n 4 python ${code_dir}/run_chunk.py $target $config $product $stagestring $SLURM_ARRAY_TASK_ID
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 TMPDIR="$job_tmpdir" \
+        mpirun --mca btl_vader_single_copy_mechanism none -x OMP_NUM_THREADS -x OPENBLAS_NUM_THREADS -x TMPDIR -n 4 "${run_chunk_cmd[@]}"
 elif [[ "$stage_mode" == "D" ]]; then
-    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 TMPDIR="$job_tmpdir" mpirun --mca btl_vader_single_copy_mechanism none -x OMP_NUM_THREADS -x OPENBLAS_NUM_THREADS -x TMPDIR -n 8 python ${code_dir}/run_chunk.py $target $config $product $stagestring $SLURM_ARRAY_TASK_ID
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 TMPDIR="$job_tmpdir" "${run_chunk_cmd[@]}"
 else
-    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 TMPDIR="$job_tmpdir" python ${code_dir}/run_chunk.py $target $config $product $stagestring $SLURM_ARRAY_TASK_ID
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 TMPDIR="$job_tmpdir" "${run_chunk_cmd[@]}"
 fi
+
+run_chunk_rc=$?
+echo "run_chunk_exit_code=${run_chunk_rc}"
+echo "run_chunk_finished_utc=$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+exit "${run_chunk_rc}"

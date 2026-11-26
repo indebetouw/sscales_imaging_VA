@@ -122,3 +122,73 @@ ngc5236_12              2025.1.00576.L  /^((?!_FluxRef).)*/     7m      3   ngc5
 ngc5236_12              2025.1.00576.L  /^((?!_FluxRef).)*/     7m      4   ngc5236/splitms/ngc5236_12/uid___A002_X130f861_X6ca2.ms.split.cal
 ngc5236_12              2025.1.00576.L  /^((?!_FluxRef).)*/     7m      5   ngc5236/splitms/ngc5236_12/uid___A002_X13128dc_X11498.ms.split.cal
 ngc5236_12              2025.1.00576.L  /^((?!_FluxRef).)*/     tp      1   ngc5236/splitms/ngc5236_12/member.uid___A001_X3841_Xc9
+
+### NGC0300 LP ###
+
+ngc0300_1	        2025.1.00576.L	/^((?!_FluxRef).)*/	12m_1	1	ngc0300/splitms/uid___A002_X1352304_X26db.ms.split.cal
+ngc0300_1	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    1	ngc0300/splitms/uid___A002_X130a07a_X2757b.ms.split.cal
+ngc0300_1	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    2	ngc0300/splitms/uid___A002_X130f861_Xb288.ms.split.cal
+ngc0300_1	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    3	ngc0300/splitms/uid___A002_X1315235_X104b.ms.split.cal
+ngc0300_1	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    4	ngc0300/splitms/uid___A002_X1315235_X1a74.ms.split.cal
+ngc0300_1	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    5	ngc0300/splitms/uid___A002_X1315235_X98e7.ms.split.cal
+ngc0300_1	        2025.1.00576.L	/^((?!_FluxRef).)*/	tp	    1	ngc0300/splitms/member.uid___A001_X383d_X436
+
+ngc0300_2 	        2025.1.00576.L	/^((?!_FluxRef).)*/	12m_1	1	ngc0300/splitms/uid___A002_X1387c86_X23ac6.ms.split.cal
+ngc0300_2 	        2025.1.00576.L	/^((?!_FluxRef).)*/	12m_1	  2	ngc0300/splitms/uid___A002_X140f10d_X106d7.ms.split.cal		
+ngc0300_2	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    1	ngc0300/splitms/uid___A002_X1315235_X23b7.ms.split.cal
+ngc0300_2	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    2	ngc0300/splitms/uid___A002_X1315235_X2c90.ms.split.cal
+ngc0300_2	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    3	ngc0300/splitms/uid___A002_X1315235_Xa611.ms.split.cal
+ngc0300_2	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    4	ngc0300/splitms/uid___A002_X1315235_Xb265.ms.split.cal
+ngc0300_2	        2025.1.00576.L	/^((?!_FluxRef).)*/	tp	    1	ngc0300/splitms/member.uid___A001_X383d_X43e
+
+ngc0300_3 	        2025.1.00576.L	/^((?!_FluxRef).)*/	12m_1	    1	ngc0300/splitms/uid___A002_X135cc83_X7d59.ms.split.cal		
+ngc0300_3	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    1	ngc0300/splitms/uid___A002_X1305409_X12191.ms.split.cal
+ngc0300_3	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    2	ngc0300/splitms/uid___A002_X1305409_X12644.ms.split.cal
+ngc0300_3	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    3	ngc0300/splitms/uid___A002_X1305409_X7976.ms.split.cal
+ngc0300_3	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    4	ngc0300/splitms/uid___A002_X1305409_Xc193.ms.split.cal
+ngc0300_3	        2025.1.00576.L	/^((?!_FluxRef).)*/	tp	    1	ngc0300/splitms/member.uid___A001_X383d_X446
+
+ngc0300_4	        2025.1.00576.L	/^((?!_FluxRef).)*/	12m_1	    1	ngc0300/splitms/uid___A002_X134b3d1_X39860.ms.split.cal
+ngc0300_4	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    1	ngc0300/splitms/uid___A002_X130a07a_X2442.ms.split.cal
+ngc0300_4	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    2	ngc0300/splitms/uid___A002_X130a07a_X282a.ms.split.cal
+ngc0300_4	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    3	ngc0300/splitms/uid___A002_X130a07a_X6dbc.ms.split.cal
+ngc0300_4	        2025.1.00576.L	/^((?!_FluxRef).)*/	tp	    1	ngc0300/splitms/member.uid___A001_X383d_X44e
+
+ngc0300_5 	        2025.1.00576.L	/^((?!_FluxRef).)*/	12m_1	    1	ngc0300/splitms/uid___A002_X135cc83_X8173.ms.split.cal		
+ngc0300_5	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    1	ngc0300/splitms/uid___A002_X130a07a_X12bc8.ms.split.cal
+ngc0300_5	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    2	ngc0300/splitms/uid___A002_X130a07a_X1767f.ms.split.cal
+ngc0300_5	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    3	ngc0300/splitms/uid___A002_X130a07a_X7342.ms.split.cal
+ngc0300_5	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    4	ngc0300/splitms/uid___A002_X130a07a_X76e3.ms.split.cal
+ngc0300_5	        2025.1.00576.L	/^((?!_FluxRef).)*/	tp	    1	ngc0300/splitms/member.uid___A001_X383d_X456
+
+ngc0300_6 	        2025.1.00576.L	/^((?!_FluxRef).)*/	12m_1	    1	ngc0300/splitms/uid___A002_X1387c86_X23178.ms.split.cal		
+ngc0300_6 	        2025.1.00576.L	/^((?!_FluxRef).)*/	12m_2	    1	ngc0300/splitms/uid___A002_X140f10d_X5065.ms.split.cal		
+ngc0300_6	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    1	ngc0300/splitms/uid___A002_X130f861_Xf561.ms.split.cal
+ngc0300_6	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    2	ngc0300/splitms/uid___A002_X13128dc_X14f3b.ms.split.cal
+ngc0300_6	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    3	ngc0300/splitms/uid___A002_X13128dc_X15851.ms.split.cal
+ngc0300_6	        2025.1.00576.L	/^((?!_FluxRef).)*/	tp	    1	ngc0300/splitms/member.uid___A001_X383d_X45e
+
+# ngc0300_7 	        2025.1.00576.L	/^((?!_FluxRef).)*/	12m_1	    1	ngc0300/splitms/uid___A002_X13858c3_X493e.ms.split.cal # semipass	
+ngc0300_7 	        2025.1.00576.L	/^((?!_FluxRef).)*/	12m_1	    1	ngc0300/splitms/uid___A002_X1387c86_X7b8b.ms.split.cal		
+ngc0300_7 	        2025.1.00576.L	/^((?!_FluxRef).)*/	12m_2	    1	ngc0300/splitms/uid___A002_X140a5b6_X4ec4.ms.split.cal		
+ngc0300_7	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    1	ngc0300/splitms/uid___A002_X12fdb0e_X1e1ba.ms.split.cal
+ngc0300_7	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    2	ngc0300/splitms/uid___A002_X12fdb0e_Xe2dd.ms.split.cal
+ngc0300_7	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    3	ngc0300/splitms/uid___A002_X12fdb0e_Xf530.ms.split.cal
+ngc0300_7	        2025.1.00576.L	/^((?!_FluxRef).)*/	tp	    1	ngc0300/splitms/member.uid___A001_X383d_X466
+
+ngc0300_8 	        2025.1.00576.L	/^((?!_FluxRef).)*/	12m_1	    1	ngc0300/splitms/uid___A002_X135cc83_X8d22.ms.split.cal 		
+# ngc0300_8 	        2025.1.00576.L	/^((?!_FluxRef).)*/	12m_1	    1	ngc0300/splitms/uid___A002_X137905e_X1ee9a.ms.split.cal	#semipass	
+ngc0300_8 	        2025.1.00576.L	/^((?!_FluxRef).)*/	12m_2	    1	ngc0300/splitms/uid___A002_X137905e_X3f5c2.ms.split.cal		
+ngc0300_8	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    1	ngc0300/splitms/uid___A002_X130a07a_X1845b.ms.split.cal
+ngc0300_8	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    2	ngc0300/splitms/uid___A002_X130a07a_X1e6cd.ms.split.cal
+ngc0300_8	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    3	ngc0300/splitms/uid___A002_X130a07a_X1f1da.ms.split.cal
+ngc0300_8	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    4	ngc0300/splitms/uid___A002_X130a07a_X1fe0c.ms.split.cal
+ngc0300_8	        2025.1.00576.L	/^((?!_FluxRef).)*/	tp	    1	ngc0300/splitms/member.uid___A001_X383d_X46e
+
+ngc0300_9 	        2025.1.00576.L	/^((?!_FluxRef).)*/	12m_1	    1	ngc0300/splitms/uid___A002_X134b3d1_X3ac93.ms.split.cal		
+ngc0300_9 	        2025.1.00576.L	/^((?!_FluxRef).)*/	12m_2	    1	ngc0300/splitms/uid___A002_X1352304_X1c72.ms.split.cal
+ngc0300_9	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    1	ngc0300/splitms/uid___A002_X13012c9_X44f3.ms.split.cal
+ngc0300_9	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    2	ngc0300/splitms/uid___A002_X1305409_X1777.ms.split.cal
+ngc0300_9	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    3	ngc0300/splitms/uid___A002_X1305409_X75c6.ms.split.cal
+ngc0300_9	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    4	ngc0300/splitms/uid___A002_X1305409_Xbd59.ms.split.cal
+ngc0300_9	        2025.1.00576.L	/^((?!_FluxRef).)*/	tp	    1	ngc0300/splitms/member.uid___A001_X383d_X476

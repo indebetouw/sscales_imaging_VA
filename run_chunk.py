@@ -41,7 +41,7 @@ sys.path.append(os.path.expanduser("/lustre/cv/users/rindebet/local/github/phang
 
 chunksize = 40
 stage_overwrite = False
-redo_chunks = True   # TODO bring in as parameter from bash wrapper
+redo_chunks = False   # TODO bring in as parameter from bash wrapper
 
 
 # Pass the target name from the cmd line
@@ -49,11 +49,11 @@ redo_chunks = True   # TODO bring in as parameter from bash wrapper
 if len(sys.argv) != 6:
     # raise ValueError('SLURM processing requires exactly 3 command line arguments: target, stagestring, job_array_id')
 
-    target= 'ngc5236_8' 
-    stagestring = 'I' 
+    target= 'ngc0300_6' 
+    stagestring = 'D' 
     chunk_num = 0 
     config = "12m+7m"
-    product = "co21"
+    product = "13co21"
 
 else:
     target = sys.argv[-5]
@@ -264,6 +264,10 @@ if do_imaging:
     else:
         raise ValueError(f"Unsupported imaging_method for skip guard: {imaging_method}")
     
+    # Under mpirun, even a skip-only path should initialize MPI to avoid
+    # PRTE treating rank-0 early exit as abnormal termination.
+    init_mpi_if_needed()
+
     if os.path.exists(expected_chunk_image):
         existing_image = expected_chunk_image
         print(f"Chunk {chunk_num} already imaged: {existing_image}")
@@ -277,7 +281,6 @@ if do_imaging:
         print(f"Removing any existing imaging products for chunk {chunk_num}: {chunk_image_root}")
         imr.wipe_imaging(image_root=chunk_image_root, imaging_method=imaging_method)
 
-        init_mpi_if_needed()
         print(f"Chunk {chunk_num} of {this_imh.nchunks}")
         this_imh.run_imaging(do_all=True, chunk_num=chunk_num, 
                             convergence_fracflux=0.001)

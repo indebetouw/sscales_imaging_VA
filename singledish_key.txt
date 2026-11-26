@@ -68,3 +68,64 @@ ngc5236_10 c18o21 ngc5236/singledish/ngc5236_tp_c18o21_mosaic_rebase1.fits
 ngc5236_11 c18o21 ngc5236/singledish/ngc5236_tp_c18o21_mosaic_rebase1.fits
 ngc5236_12 c18o21 ngc5236/singledish/ngc5236_tp_c18o21_mosaic_rebase1.fits
 
+### NGC0300 ###
+
+# ngc0300_1	    co21	ngc0300/singledish/ngc0300_1_tp_co21.fits
+# ngc0300_2	    co21	ngc0300/singledish/ngc0300_2_tp_co21.fits
+# ngc0300_3	    co21	ngc0300/singledish/ngc0300_3_tp_co21.fits
+# ngc0300_4	    co21	ngc0300/singledish/ngc0300_4_tp_co21.fits
+# ngc0300_5	    co21	ngc0300/singledish/ngc0300_5_tp_co21.fits
+# ngc0300_6	    co21	ngc0300/singledish/ngc0300_6_tp_co21.fits
+# ngc0300_7	    co21	ngc0300/singledish/ngc0300_7_tp_co21.fits
+# ngc0300_8	    co21	ngc0300/singledish/ngc0300_8_tp_co21.fits
+# ngc0300_9	    co21	ngc0300/singledish/ngc0300_9_tp_co21.fits
+# 
+# ngc0300_1	    13co21	ngc0300/singledish/member.uid___A001_X383d_X436.NGC_0300_sci.spw19.cube.I.sd.fits
+# ngc0300_2	    13co21	ngc0300/singledish/member.uid___A001_X383d_X43e.NGC_0300_sci.spw19.cube.I.sd.fits
+# ngc0300_3	    13co21	ngc0300/singledish/member.uid___A001_X383d_X446.NGC_0300_sci.spw19.cube.I.sd.fits
+# ngc0300_4	    13co21	ngc0300/singledish/member.uid___A001_X383d_X44e.NGC_0300_sci.spw19.cube.I.sd.fits
+# ngc0300_5	    13co21	ngc0300/singledish/member.uid___A001_X383d_X456.NGC_0300_sci.spw19.cube.I.sd.fits
+# ngc0300_6	    13co21	ngc0300/singledish/member.uid___A001_X383d_X45e.NGC_0300_sci.spw19.cube.I.sd.fits
+# ngc0300_7	    13co21	ngc0300/singledish/member.uid___A001_X383d_X466.NGC_0300_sci.spw19.cube.I.sd.fits
+# ngc0300_8	    13co21	ngc0300/singledish/member.uid___A001_X383d_X46e.NGC_0300_sci.spw19.cube.I.sd.fits
+# ngc0300_9	    13co21	ngc0300/singledish/member.uid___A001_X383d_X476.NGC_0300_sci.spw19.cube.I.sd.fits
+# 
+# ngc0300_1	    c18o21	ngc0300/singledish/member.uid___A001_X383d_X436.NGC_0300_sci.spw19.cube.I.sd.fits
+# ngc0300_2	    c18o21	ngc0300/singledish/member.uid___A001_X383d_X43e.NGC_0300_sci.spw19.cube.I.sd.fits
+# ngc0300_3	    c18o21	ngc0300/singledish/member.uid___A001_X383d_X446.NGC_0300_sci.spw19.cube.I.sd.fits
+# ngc0300_4	    c18o21	ngc0300/singledish/member.uid___A001_X383d_X44e.NGC_0300_sci.spw19.cube.I.sd.fits
+# ngc0300_5	    c18o21	ngc0300/singledish/member.uid___A001_X383d_X456.NGC_0300_sci.spw19.cube.I.sd.fits
+# ngc0300_6	    c18o21	ngc0300/singledish/member.uid___A001_X383d_X45e.NGC_0300_sci.spw19.cube.I.sd.fits
+# ngc0300_7	    c18o21	ngc0300/singledish/member.uid___A001_X383d_X466.NGC_0300_sci.spw19.cube.I.sd.fits
+# ngc0300_8	    c18o21	ngc0300/singledish/member.uid___A001_X383d_X46e.NGC_0300_sci.spw19.cube.I.sd.fits
+# ngc0300_9	    c18o21	ngc0300/singledish/member.uid___A001_X383d_X476.NGC_0300_sci.spw19.cube.I.sd.fits
+
+ngc0300_1	    co21	ngc0300/singledish/ngc0300_tp_co21_mosaic_rebase1.fits
+ngc0300_2	    co21	ngc0300/singledish/ngc0300_tp_co21_mosaic_rebase1.fits
+ngc0300_3	    co21	ngc0300/singledish/ngc0300_tp_co21_mosaic_rebase1.fits
+ngc0300_4	    co21	ngc0300/singledish/ngc0300_tp_co21_mosaic_rebase1.fits
+ngc0300_5	    co21	ngc0300/singledish/ngc0300_tp_co21_mosaic_rebase1.fits
+ngc0300_6	    co21	ngc0300/singledish/ngc0300_tp_co21_mosaic_rebase1.fits
+ngc0300_7	    co21	ngc0300/singledish/ngc0300_tp_co21_mosaic_rebase1.fits
+ngc0300_8	    co21	ngc0300/singledish/ngc0300_tp_co21_mosaic_rebase1.fits
+ngc0300_9	    co21	ngc0300/singledish/ngc0300_tp_co21_mosaic_rebase1.fits
+
+ngc0300_1	    13co21	ngc0300/singledish/ngc0300_tp_13co21_mosaic_rebase1.fits
+ngc0300_2	    13co21	ngc0300/singledish/ngc0300_tp_13co21_mosaic_rebase1.fits
+ngc0300_3	    13co21	ngc0300/singledish/ngc0300_tp_13co21_mosaic_rebase1.fits
+ngc0300_4	    13co21	ngc0300/singledish/ngc0300_tp_13co21_mosaic_rebase1.fits
+ngc0300_5	    13co21	ngc0300/singledish/ngc0300_tp_13co21_mosaic_rebase1.fits
+ngc0300_6	    13co21	ngc0300/singledish/ngc0300_tp_13co21_mosaic_rebase1.fits
+ngc0300_7	    13co21	ngc0300/singledish/ngc0300_tp_13co21_mosaic_rebase1.fits
+ngc0300_8	    13co21	ngc0300/singledish/ngc0300_tp_13co21_mosaic_rebase1.fits
+ngc0300_9	    13co21	ngc0300/singledish/ngc0300_tp_13co21_mosaic_rebase1.fits
+
+ngc0300_1	    c18o21	ngc0300/singledish/ngc0300_tp_c18o21_mosaic_rebase1.fits
+ngc0300_2	    c18o21	ngc0300/singledish/ngc0300_tp_c18o21_mosaic_rebase1.fits
+ngc0300_3	    c18o21	ngc0300/singledish/ngc0300_tp_c18o21_mosaic_rebase1.fits
+ngc0300_4	    c18o21	ngc0300/singledish/ngc0300_tp_c18o21_mosaic_rebase1.fits
+ngc0300_5	    c18o21	ngc0300/singledish/ngc0300_tp_c18o21_mosaic_rebase1.fits
+ngc0300_6	    c18o21	ngc0300/singledish/ngc0300_tp_c18o21_mosaic_rebase1.fits
+ngc0300_7	    c18o21	ngc0300/singledish/ngc0300_tp_c18o21_mosaic_rebase1.fits
+ngc0300_8	    c18o21	ngc0300/singledish/ngc0300_tp_c18o21_mosaic_rebase1.fits
+ngc0300_9	    c18o21	ngc0300/singledish/ngc0300_tp_c18o21_mosaic_rebase1.fits

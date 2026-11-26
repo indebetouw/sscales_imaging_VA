@@ -58,6 +58,10 @@ all      c18o21      all           cube_mosaic.clean
 12m+7m      13co21      all           cube_mosaic.clean
 all      13co21      all           cube_mosaic.clean
 #
+all      h2co303      all           cube_mosaic.clean
+all      h2co322      all           cube_mosaic.clean
+all      h2co321      all           cube_mosaic.clean
+#
 #all      cont        all           continuum_mosaic.clean
 
 

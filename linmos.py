@@ -28,7 +28,7 @@ from phangsPipeline import phangsLogger as pl
 pl.setup_logger(level='DEBUG', logfile=None)
 
 TARGET = 'ngc5236'
-PRODUCT = 'c18o21'
+PRODUCT = 'co21'
 CONFIG = '12m+7m+tp'
 POSTPROCESS_CONFIG = '12m+7m+tp'
 CONVOLVE_METHOD = 'convolve_uv'
