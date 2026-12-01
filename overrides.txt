@@ -27,6 +27,14 @@
 # Imaging parameters
 # -----------------------------------------------------------
 
+ngc5236_8                   cell                0.125
+ngc5236_8                   deltara             260
+ngc5236_8                   deltadec            260
+
+ngc0300_6                   cell                0.26
+ngc0300_6                   deltara             220
+ngc0300_6                   deltadec            220
+
 #ngc1365_12m+7m_co21        pblimit             0.75
 #ngc1365_12m+7m_co21        smallscalebias      0.9
 #ngc1365_12m_co21           smallscalebias      0.9

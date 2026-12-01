@@ -4,18 +4,21 @@
 #SBATCH --chdir=/lustre/cv/users/rindebet/galaxies/array_reduction/work
 #SBATCH --output=/lustre/cv/users/rindebet/galaxies/array_reduction/work/%x_%A_%a.out
 #SBATCH --error=/lustre/cv/users/rindebet/galaxies/array_reduction/work/%x_%A_%a.err
-#SBATCH --ntasks=4      # number of MPI processes
+#SBATCH --ntasks=4      # number of MPI processes for imaging stage; 1 for other stages set explicitly in the script
 #SBATCH --mem=126G      # memory; default unit is megabytes; was 32G/core
+##SBATCH --ntasks=1      # number of MPI processes for imaging stage; 1 for other stages set explicitly in the script
+##SBATCH --mem=62G      # memory; default unit is megabytes; was 32G/core
 #SBATCH --cpus-per-task=1
 #SBATCH --mail-user=rindebet@nrao.edu
 #SBATCH --mail-type=ALL
 #SBATCH --partition=plwg,plwg_low 
+#SBATCH --exclude=cvpost127
 
 # plwg,batch2
 
 job_workdir='/lustre/cv/users/rindebet/galaxies/array_reduction/work'
 job_tmpdir='/lustre/naasc/sciops/comm/rindebet/tmp'
-job_tmpdir='/lustre/cv/users/rindebet/tmp'
+#job_tmpdir='/lustre/cv/users/rindebet/tmp'
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 dry_run_submit=false
 dry_run_counter=0
@@ -492,42 +495,77 @@ echo "Using conda environment: $(which python)"
 stage_mode="${stagestring:-}"
 stage_mode="${stage_mode//[[:space:]]/}"
 
-echo "================ run_chunked diagnostics begin ================"
+#echo "================ run_chunked diagnostics begin ================"
 echo "timestamp_utc=$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
 echo "hostname=$(hostname)"
 echo "pwd=$PWD"
-echo "script_path=$0"
-echo "script_realpath=$(readlink -f "$0" 2>/dev/null || echo "$0")"
-echo "script_md5=$(md5sum "$0" 2>/dev/null | awk '{print $1}' || echo 'unavailable')"
+#echo "script_path=$0"
+#echo "script_realpath=$(readlink -f "$0" 2>/dev/null || echo "$0")"
+#echo "script_md5=$(md5sum "$0" 2>/dev/null | awk '{print $1}' || echo 'unavailable')"
 echo "slurm_job_id=${SLURM_JOB_ID:-unset}"
 echo "slurm_array_task_id=${SLURM_ARRAY_TASK_ID:-unset}"
 echo "slurm_job_name=${SLURM_JOB_NAME:-unset}"
 echo "target=$target config=$config product=$product"
 echo "stagestring_raw='${stagestring:-}' stage_mode='${stage_mode}'"
-echo "code_dir=$code_dir"
+#echo "code_dir=$code_dir"
 echo "job_workdir=$job_workdir"
 echo "job_tmpdir=$job_tmpdir"
 echo "which_python=$(which python)"
-echo "python_version=$(python -V 2>&1)"
-echo "conda_prefix=${CONDA_PREFIX:-unset}"
-echo "PATH=$PATH"
-echo "================= run_chunked diagnostics end ================="
+#echo "python_version=$(python -V 2>&1)"
+#echo "conda_prefix=${CONDA_PREFIX:-unset}"
+#echo "PATH=$PATH"
+#echo "================= run_chunked diagnostics end ================="
 
-echo "calling ${code_dir}/run_chunk.py $target $config $product $stagestring $SLURM_ARRAY_TASK_ID"
+run_chunk_script="${code_dir%/}/run_chunk.py"
+if [[ ! -f "$run_chunk_script" ]]; then
+    echo "ERROR: run_chunk script not found at $(date -u +'%Y-%m-%dT%H:%M:%SZ'): $run_chunk_script" >&2
+    sleep 5
+    if [[ ! -f "$run_chunk_script" ]]; then
+        echo "ERROR: run_chunk script still not found at $(date -u +'%Y-%m-%dT%H:%M:%SZ'): $run_chunk_script" >&2
+        exit 2
+    else
+        echo "ERROR: run_chunk script found at $(date -u +'%Y-%m-%dT%H:%M:%SZ'): $run_chunk_script" >&2
+    fi
+fi
 
-run_chunk_cmd=(python -u "${code_dir}/run_chunk.py" "$target" "$config" "$product" "$stagestring" "$SLURM_ARRAY_TASK_ID")
+if ! command -v python >/dev/null 2>&1; then
+    echo "ERROR: python executable not found in PATH" >&2
+    exit 2
+fi
+
+echo "calling $run_chunk_script $target $config $product $stagestring $SLURM_ARRAY_TASK_ID"
+
+run_chunk_cmd=(python -u "$run_chunk_script" "$target" "$config" "$product" "$stagestring" "$SLURM_ARRAY_TASK_ID")
 echo "run_chunk_cmd=${run_chunk_cmd[*]}"
+printf 'run_chunk_cmd_quoted=';
+printf ' %q' "${run_chunk_cmd[@]}"
+printf '\n'
 
+startup_sentinel="${job_workdir%/}/.run_chunk_started_${SLURM_JOB_ID:-unset}_${SLURM_ARRAY_TASK_ID:-unset}_$$.sentinel"
+rm -f "$startup_sentinel"
+export RUN_CHUNK_START_SENTINEL_FILE="$startup_sentinel"
+echo "run_chunk_startup_sentinel=$startup_sentinel"
+
+# MPI imaging: maybe not worth the trouble?
 if [[ "$stage_mode" == "I" ]]; then
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 TMPDIR="$job_tmpdir" \
         mpirun --mca btl_vader_single_copy_mechanism none -x OMP_NUM_THREADS -x OPENBLAS_NUM_THREADS -x TMPDIR -n 4 "${run_chunk_cmd[@]}"
-elif [[ "$stage_mode" == "D" ]]; then
-    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 TMPDIR="$job_tmpdir" "${run_chunk_cmd[@]}"
 else
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 TMPDIR="$job_tmpdir" "${run_chunk_cmd[@]}"
 fi
 
 run_chunk_rc=$?
+if [[ "$run_chunk_rc" -eq 0 && ! -f "$startup_sentinel" ]]; then
+    echo "ERROR: run_chunk exited 0 but did not emit startup sentinel: $startup_sentinel" >&2
+    run_chunk_rc=86
+fi
+
+if [[ -f "$startup_sentinel" ]]; then
+    echo "run_chunk_startup_sentinel_present=true"
+else
+    echo "run_chunk_startup_sentinel_present=false"
+fi
+
 echo "run_chunk_exit_code=${run_chunk_rc}"
 echo "run_chunk_finished_utc=$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
 exit "${run_chunk_rc}"

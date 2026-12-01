@@ -5,6 +5,8 @@
 import os
 import sys
 
+from datetime import datetime, timezone
+
 from astropy.io import fits
 from casatasks import casalog
 
@@ -25,12 +27,31 @@ def init_mpi_if_needed():
     print("MPI server rank list: {}".format(MPIEnvironment.mpi_server_rank_list()))
     _mpi_initialized = True
 
+
+def emit_startup_sentinel():
+    sentinel_file = os.environ.get("RUN_CHUNK_START_SENTINEL_FILE")
+    if not sentinel_file:
+        return
+
+    payload = (
+        f"timestamp_utc={datetime.now(timezone.utc).isoformat()}\n"
+        f"pid={os.getpid()}\n"
+        f"argv={' '.join(sys.argv)}\n"
+    )
+
+    with open(sentinel_file, "w", encoding="utf-8") as handle:
+        handle.write(payload)
+
+    print(f"run_chunk_start_sentinel={sentinel_file}")
+    sys.stdout.flush()
+
 casalog.showconsole(True)  
 
 # Use boolean flags to set the steps to be performed when the pipeline
 # is called. See descriptions below (but only edit here).
 
 print("Starting run_chunk.py")
+emit_startup_sentinel()
 
 # Locate the master key
 sdir = '/lustre/cv/users/rindebet/local/github/sscales_imaging_VA/'
