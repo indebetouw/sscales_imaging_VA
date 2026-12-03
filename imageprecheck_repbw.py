@@ -90,12 +90,10 @@ def fit_psf(psf_array, temp_psf_file):
 
 ###############################################################################################################################
 # Retrieve the gridded (data) weights from an individual ms for a specific set of field, spws, and imaging parameters
-# An imager instance is created in this function and intentionally left open (for reuse) unless 'final' is set to True
-# This is somewhat dangerous, as additional im.selectvis() calls will *add* data, instead of replacing the current selection
-# but 
+# An imager instance is created in this function and if psf_file is set, a (dummy) psf file is created for later use in fitting the psf to the gridded weights
 ###############################################################################################################################
 
-def retrieve_weights_and_sens(ms, field, spw, npix_x, npix_y, cell_x, cell_y, final=False):
+def retrieve_weights_and_sens(ms, moswt, spw, npix_x, npix_y, cell_x, cell_y, psf_file=None):
     # Get the desired data
 
     def _angle_to_rad(angle_rec):
@@ -107,27 +105,40 @@ def retrieve_weights_and_sens(ms, field, spw, npix_x, npix_y, cell_x, cell_y, fi
             return np.deg2rad(val)
         return val
 
-    def _closest_target_field_to_mosaic_center(msname):
-        msmd.open(msname)
-        target_ids = []
-        for intent_expr in ("OBSERVE_TARGET#ON_SOURCE", "*TARGET*"):
-            ids = msmd.fieldsforintent(intent_expr, False)
-            if ids is not None:
-                target_ids.extend([int(x) for x in ids])
-        target_ids = sorted(set(target_ids))
+    def _fields_for_obs_id(obs_id_local):
+        """Return unique FIELD_ID values for one OBSERVATION_ID via scan mapping."""
+        try:
+            scans = msmd.scannumbers(obsid=int(obs_id_local))
+        except Exception:
+            scans = []
 
-        if not target_ids:
-            all_ids = msmd.fieldsforname("")
-            target_ids = [int(x) for x in all_ids] if all_ids is not None else [0]
+        if scans is None or len(scans) == 0:
+            return []
+
+        fields = set()
+        for scan in scans:
+            try:
+                # Restrict to this obsid to avoid cross-obs contamination.
+                fids = msmd.fieldsforscan(int(scan), False, int(obs_id_local), -1)
+            except Exception:
+                fids = []
+            if fids is not None:
+                fields.update(int(x) for x in fids)
+
+        return sorted(fields)
+
+
+    def _closest_target_field_to_mosaic_center(msname,fields=None):
+
+        if fields is None:
+            return None
 
         ras = []
         decs = []
-        for fid in target_ids:
+        for fid in fields:
             d = msmd.phasecenter(fid)
             ras.append(_angle_to_rad(d['m0']))
             decs.append(_angle_to_rad(d['m1']))
-
-        msmd.done()
 
         ras = np.array(ras)
         decs = np.array(decs)
@@ -146,56 +157,82 @@ def retrieve_weights_and_sens(ms, field, spw, npix_x, npix_y, cell_x, cell_y, fi
             np.sin(decs) * np.sin(dec_c)
             + np.cos(decs) * np.cos(dec_c) * np.cos(ras - ra_c)
         )
+
         best_idx = int(np.argmax(cossep))
-        return target_ids, target_ids[best_idx]
+        central_field = int(fields[best_idx])
 
-    # Set up the image parameters and get weights
-    do_separate_sensitivity = False
-    target_field_ids = []
-    phasecenter_field = None
-    if type(field) == str:
-        if len(field)>0:
-            fctr=int(field.split(',')[0]) # if field is a string, we need to convert to int for im.defineimage()
-        else:
-            # the moswt=F case i.e. field=""
-            target_field_ids, phasecenter_field = _closest_target_field_to_mosaic_center(ms)
-            nfield_total = len(target_field_ids)
-            if nfield_total>1:
-                do_separate_sensitivity = True
+        return central_field
 
-            # Use the TARGET field closest to the target-mosaic center as phasecenter.
-            fctr = int(phasecenter_field)
 
-    else:
-        fctr=field
 
+
+    # if there are multiple obsIDs, we need to handle them separately:
+    msmd.open(ms)
+    try:
+        obs_ids = list(range(int(msmd.nobservations())))
+    except Exception:
+        obs_ids = [0]
+
+    # get all target field IDs as backup
+    target_ids = []
+    for intent_expr in ("OBSERVE_TARGET#ON_SOURCE", "*TARGET*"):
+        ids = msmd.fieldsforintent(intent_expr, False)
+        if ids is not None:
+            target_ids.extend([int(x) for x in ids])
+    target_ids = sorted(set(target_ids))
+
+    gwgts_list = []
+    sens_list = []
+
+    for obsID in obs_ids:
+
+        obs_field_ids = _fields_for_obs_id(obsID)
+        if len(obs_field_ids) == 0:
+            obs_field_ids = target_ids
+
+        # Use the TARGET field closest to the target-mosaic center as phasecenter.
+        fctr = _closest_target_field_to_mosaic_center(ms,fields=obs_field_ids)
+
+        # first select single field for sensitivity (apply nyquist factor later for mosaics)
+        im.selectvis(vis=ms, field=fctr, spw=spw, observation=obsID)
     
-    if do_separate_sensitivity:  # single field sensitivity and allow factor for nyquist below
-        im.selectvis(vis=ms, field=str(phasecenter_field), spw=spw)
-    else:
-        im.selectvis(vis=ms, field=field, spw=spw)
-
-    im.defineimage(nx=npix_x, ny=npix_y, cellx=cell_y, celly=cell_y, mode='mfs', phasecenter=fctr)
-    im.weight("uniform") # this is necessary to fill the weight grid; must be anything other than natural to trigger
-    gwgts = np.squeeze(im.getweightgrid())
-
-    im.weight("natural")
-    nat_sens = im.apparentsens()[1] # Second array element is the actual sensitivity in Jy/bm 
-
-    if do_separate_sensitivity and final==True:  # reset the selection to >1 fields for the weight grid
-        im.close()
-        im.selectvis(vis=ms, field=field, spw=spw)
         im.defineimage(nx=npix_x, ny=npix_y, cellx=cell_y, celly=cell_y, mode='mfs', phasecenter=fctr)
-        # refill weight grid in new tool instance
-        im.weight("uniform")
-        gwgts = np.squeeze(im.getweightgrid())
+        im.weight("uniform") # this is necessary to fill the weight grid; must be anything other than natural to trigger
+
+        # these weights are already good for moswt=T
+        # if there's only one field per obsID, then these weights are also good for moswt=F (because T/F are the same)
+        if (moswt==True) or (moswt==False and len(obs_field_ids)==1):
+            gwgts = np.squeeze(im.getweightgrid())
+
+        # now the natural sensitivity for this field
+        im.weight("natural")
+        nat_sens = im.apparentsens()[1] # Second array element is the actual sensitivity in Jy/bm 
+
+        # if moswt==False, then we need to get the weights for all fields
+        if moswt==False and len(obs_field_ids)>1:
+            im.close()
+            im.selectvis(vis=ms, field=obs_field_ids, spw=spw, observation=obsID)
+            im.defineimage(nx=npix_x, ny=npix_y, cellx=cell_y, celly=cell_y, mode='mfs', phasecenter=fctr)
+            # refill weight grid in new tool instance
+            im.weight("uniform")
+            gwgts = np.squeeze(im.getweightgrid())
+
+        # pl.clf()
+        # pl.plot(gwgts,'.')
+        # pl.show(block=True)
+
+        gwgts_list.append(gwgts)
+        sens_list.append(nat_sens)
+
+        if psf_file and obsID == obs_ids[-1]:  # only make the psf for the last obsID
+            im.makeimage(type='psf', image=psf_file)  # Note that this is still just a dummy psf with the correct dimensions; the data contents don't matter
+            # also leave the imager tool open because it gets used later in fitpsf - not sure that's a great design, 
+            # probably better to re-instantiate it for fitting, later.
+        else:
+            im.close()
 
 
-    # Make sure to clean up so that the data doesn't accumulate as we iterate over multiple MS's
-    if final==False:
-        im.close()
-
-    return gwgts, nat_sens
+    return gwgts_list, sens_list
 
 
 ###############################################################################################################################
@@ -243,7 +280,7 @@ def imageprecheck(context, plot=False):
     # In the case of a mosaic, this should be the single field located closest to the psfphasecenter
     # This may be in PL context already, but may need to be calculated explicity for the mosaic case
     # It should be passed as an integer rather than a string, to ensure correct behavior of im.defineimage()
-    field = context['field']
+    moswt = context['moswt']
 
     # The number of pointings in the mosaic (1 for single field cases)
     # This is used to estimate the total sensitivity for a mosaic (assuming a 'normal' shape and Nyquist spatial sampling)
@@ -421,16 +458,22 @@ def imageprecheck(context, plot=False):
     gwgts_list = []
     nat_sens_list = []
 
-    # TODO take list of fields to correspond to the list of MSs 
 
     # Iterate over MS's; this should probably be a while loop instead...
     for i, ms in enumerate(vis):
         # Check if this is the last measurement set; if so, keep the imager open so we can make a temp psf
         if i == len(vis)-1:
             # Get the weights and natural sensitivity and put in lists
-            gwgts_tmp, nat_sens_tmp = retrieve_weights_and_sens(ms, field, spw_str_repbw, npix_x, npix_y, cell_x, cell_y, final=True)
-            gwgts_list.append(gwgts_tmp)
-            nat_sens_list.append(nat_sens_tmp)
+            gwgts_tmp, nat_sens_tmp = retrieve_weights_and_sens(ms, moswt, spw_str_repbw, npix_x, npix_y, cell_x, cell_y, psf_file=temp_psf_file)
+            # if there are multiple obsIDs in the MS, retrieve_weights_and_sens will return 
+            # a list of weights and sensitivities, one for each obsID
+            if isinstance(gwgts_tmp, list):
+                for j in range(len(gwgts_tmp)):
+                    gwgts_list.append(gwgts_tmp[j])
+                    nat_sens_list.append(nat_sens_tmp[j])
+            else:
+                gwgts_list.append(gwgts_tmp)
+                nat_sens_list.append(nat_sens_tmp)
 
             # Note that this is still just a dummy psf with the correct dimensions; the data contents don't matter
             im.makeimage(type='psf', image=temp_psf_file)
@@ -438,10 +481,15 @@ def imageprecheck(context, plot=False):
         # If not, don't keep the imager open so that the data doesn't accidentally accumulate with multiple selection calls
         else:
             # Get the weights and natural sensitivity and put in lists
-            gwgts_tmp, nat_sens_tmp = retrieve_weights_and_sens(ms, field, spw_str_repbw, npix_x, npix_y, cell_x, cell_y, final=False)
-            gwgts_list.append(gwgts_tmp)
-            nat_sens_list.append(nat_sens_tmp)
-
+            gwgts_tmp, nat_sens_tmp = retrieve_weights_and_sens(ms, moswt, spw_str_repbw, npix_x, npix_y, cell_x, cell_y, psf_file=None)
+            if isinstance(gwgts_tmp, list):
+                for j in range(len(gwgts_tmp)):
+                    gwgts_list.append(gwgts_tmp[j])
+                    nat_sens_list.append(nat_sens_tmp[j])
+            else:
+                gwgts_list.append(gwgts_tmp)
+                nat_sens_list.append(nat_sens_tmp)
+                
 
 
     ###########################################################################################################################
@@ -487,12 +535,6 @@ def imageprecheck(context, plot=False):
         psf_array = make_psf_from_weights(total_weights)
         psf_params = fit_psf(psf_array, temp_psf_file)
         robust_psf_list_repbw.append(psf_params)
-
-
-    # debugging
-    #  pl.clf()
-    #  pl.imshow(psf_array, origin='lower', cmap='gray')
-    #  pl.show(block=True)
 
     # cleanup the temp file
     shutil.rmtree(temp_psf_file)
@@ -645,106 +687,130 @@ def resolution_plot(robusts, robust_major_axes, robust_minor_axes, robust_mean_b
 
 
 
-# test the code:
+
+def make_plots(context1, galaxy):
+    # calculate beams, and make beam as a function of robust plot
+    pl.clf()
+    # briggsbwtaper, moswt=F
+    robusts, bmaj_bwF, bmin_bwF, sens_bwF = imageprecheck(context1)
+    bbwtaper_plot = resolution_plot(context1["robusts"], bmaj_bwF, bmin_bwF, sens_bwF,band=True,color='green')
+    
+    # briggsbwtaper, moswt=T
+    context1['moswt'] = True
+    robusts, bmaj_bwT, bmin_bwT, sens_bwT = imageprecheck(context1)
+    mosT_plot = resolution_plot(context1["robusts"], bmaj_bwT, bmin_bwT, sens_bwT,ls=':',band=True,color='blue')
+    
+    # briggs, moswt=F
+    context1['frac_bw'] = 0
+    context1['moswt'] = False
+    robusts, bmaj_bF, bmin_bF, sens_bF = imageprecheck(context1)
+    briggs_plot = resolution_plot(context1["robusts"], bmaj_bF, bmin_bF, sens_bF,ls='--',band=True,color='red')
+    
+    # briggs, moswt=T
+    context1['frac_bw'] = 0
+    context1['moswt'] = True
+    robusts, bmaj_bT, bmin_bT, sens_bT = imageprecheck(context1)
+    briggs_mosT = resolution_plot(context1["robusts"], bmaj_bT, bmin_bT, sens_bT,ls='-.',band=True,color='gray')
+    
+    pl.legend([bbwtaper_plot, mosT_plot, briggs_plot, briggs_mosT], 
+              ["briggsbwtaper, moswt=F", "briggsbwtaper, moswt=T", "briggs, moswt=F", "briggs, moswt=T"], fontsize=8)
+    #pl.legend([briggs_plot, briggs_mosT], 
+    #          ["briggs, moswt=F", "briggs, moswt=T"], fontsize=8)
+    
+    pl.title("%s imsize=%d, cell=%s"%(galaxy, context1['npix_x'], context1['cell']))
+    pl.savefig("%s_beamsize_vs_robust.png"%(galaxy), dpi=300)
+    
+    
+    # now make beam/sensitivity tradeoff plot
+    pl.clf()
+    # kelvin
+    sens_bwF /= 8.185e-4 * 230.538**2 *bmaj_bwF*bmin_bwF
+    sens_bwT /= 8.185e-4 * 230.538**2 *bmaj_bwT*bmin_bwT
+    sens_bF /= 8.185e-4 * 230.538**2 *  bmaj_bF*bmin_bF
+    sens_bT /= 8.185e-4 * 230.538**2 * bmaj_bT*bmin_bT
+    
+    bbwtaper_plot = tradeoff_plot(context1["robusts"], bmaj_bwF, bmin_bwF, sens_bwF,band=True,color='green')
+    bbwtaper_mosT = tradeoff_plot(context1["robusts"], bmaj_bwT, bmin_bwT, sens_bwT,band=True,color='blue')
+    briggs_plot = tradeoff_plot(context1["robusts"], bmaj_bF, bmin_bF, sens_bF,band=True,color='red')
+    briggs_mosT = tradeoff_plot(context1["robusts"], bmaj_bT, bmin_bT, sens_bT,band=True,color='gray')
+    pl.legend([bbwtaper_plot, bbwtaper_mosT, briggs_plot, briggs_mosT],
+              ["briggsbwtaper, moswt=F", "briggsbwtaper, moswt=T", "briggs, moswt=F", "briggs, moswt=T"], fontsize=8)
+    pl.title("%s imsize=%d, cell=%s"%(galaxy, context1['npix_x'], context1['cell']))
+    pl.xlabel("Sensitivity (K)")
+    pl.savefig("%s_beamsize_vs_sensitivity.png"%(galaxy), dpi=300)
+
+
+
+
+
+
+
+# ============================================================================================================================
+
 context1 = {}
 
-# context1['vis'] = ['ngc0300_6_2025.1.00576.L_12m_1_1_co21.ms']
-# context1['vis'] = ['../ngc0300_6/ngc0300_6_12m+7m_c18o21.ms/']
-# fieldID = "135,32"
-# galaxy = "ngc0300_6"
-# context1['npix_x'] = 1000
-# context1['npix_y'] = 1000
-# context1["cell"] = "0.2arcsec"
-# context1['npix_x'] = 800
-# context1['npix_y'] = 800
-# context1["cell"] = "0.3arcsec"
-
-# context1['vis'] = ['../ngc5236_8/ngc5236_8_2025.1.00576.L_12m_1_1_co21.ms']
-# fieldID = 71
-context1['vis'] = ['../ngc5236_8/ngc5236_8_12m+7m_co21.ms/']
-fieldID = "129,29"
-galaxy = "ngc5236_8"
-
-context1['vis'] = ['../ngc5236_5/ngc5236_5_12m+7m_co21.ms/']
-fieldID = "139,29"
-galaxy = "ngc5236_5"
-
-context1['npix_x'] = 1200
-context1['npix_y'] = 1200
-context1["cell"] = "0.125arcsec"
-
-# phangs test overrides the overrides.
-#context1['npix_x'] = 4250
-#context1['npix_y'] = 4250
-#context1["cell"] = "0.072arcsec"
-
+# not used in SSCALES plots, but could be re-added
 context1['min_AR'] = 0.792 # arcsec
 context1['max_AR'] = 1.188  # arcsec;  
-
-
-context1['field'] = ""
-context1['n_pointings'] = 150
+context1['moswt'] = False
+context1['n_pointings'] = 150  # only really matters that this is >1, for the Nyquist mosaic sensitivity correction; 
 context1['spw_ids'] = [0]
 context1['rep_spw'] = 0
-# context1['frac_bw'] = 383./230430 # spw has been trimmed to vel range 
+# context1['frac_bw'] = 383./230430 # trimmed to vel range 
 context1['frac_bw'] = 1./230 # 1 GHz spw
 context1["robusts"] = np.linspace(-1.5,2,8) # 8
 context1['BufS'] = 1.832
 context1['eff_chan_width'] = 0.488
 context1['goal_sens'] = 0.  # mJy/bm;  
 
-# briggsbwtaper, moswt=F
-robusts, bmaj_bwF, bmin_bwF, sens_bwF = imageprecheck(context1)
-bbwtaper_plot = resolution_plot(context1["robusts"], bmaj_bwF, bmin_bwF, sens_bwF,band=True,color='green')
+ddir = "/lustre/cv/users/rindebet/galaxies/array_reduction/"
 
-# briggsbwtaper, moswt=T
-context1['field'] = fieldID
-robusts, bmaj_bwT, bmin_bwT, sens_bwT = imageprecheck(context1)
-mosT_plot = resolution_plot(context1["robusts"], bmaj_bwT, bmin_bwT, sens_bwT,ls=':',band=True,color='blue')
+viss = [ddir+'/ngc0300_%d/ngc0300_%d_12m+7m_co21.ms/'%(i,i) for i in range(1,9)]
+galaxies = ["ngc0300_%d"%i for i in range(1,9)]
 
-# briggs, moswt=F
-context1['frac_bw'] = 0
-context1['field'] = ""
-robusts, bmaj_bF, bmin_bF, sens_bF = imageprecheck(context1)
-briggs_plot = resolution_plot(context1["robusts"], bmaj_bF, bmin_bF, sens_bF,ls='--',band=True,color='red')
+context1['npix_x'] = 1000
+context1['npix_y'] = 1000
+context1["cell"] = "0.2arcsec"
 
-# briggs, moswt=T
-context1['frac_bw'] = 0
-context1['field'] = fieldID
-robusts, bmaj_bT, bmin_bT, sens_bT = imageprecheck(context1)
-briggs_mosT = resolution_plot(context1["robusts"], bmaj_bT, bmin_bT, sens_bT,ls='-.',band=True,color='gray')
-
-pl.legend([bbwtaper_plot, mosT_plot, briggs_plot, briggs_mosT], 
-          ["briggsbwtaper, moswt=F", "briggsbwtaper, moswt=T", "briggs, moswt=F", "briggs, moswt=T"], fontsize=8)
-#pl.legend([briggs_plot, briggs_mosT], 
-#          ["briggs, moswt=F", "briggs, moswt=T"], fontsize=8)
-
-pl.title("%s imsize=%d, cell=%s"%(galaxy, context1['npix_x'], context1['cell']))
-pl.savefig("%s_beamsize_vs_robust.png"%(galaxy), dpi=300)
-pl.show(block=False)
+for i, vis in enumerate(viss):
+    context1['vis'] = [vis]
+    galaxy = galaxies[i]
+    make_plots(context1, galaxy)
 
 
-pl.clf()
+# context1['vis'] = ['/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0300_3/ngc0300_3_2025.1.00576.L_12m_1_1_co21.ms/',
+#                    '/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0300_3/ngc0300_3_2025.1.00576.L_7m_1_co21.ms/',
+#                    '/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0300_3/ngc0300_3_2025.1.00576.L_7m_2_co21.ms/',
+#                    '/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0300_3/ngc0300_3_2025.1.00576.L_7m_3_co21.ms/',
+#                    '/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0300_3/ngc0300_3_2025.1.00576.L_7m_4_co21.ms/']
+# fieldID = "137,32,32,32,32"
+# galaxy = "ngc0300_3_12p7m"
 
-# kelvin
-sens_bwF /= 8.185e-4 * 230.538**2 *bmaj_bwF*bmin_bwF
-sens_bwT /= 8.185e-4 * 230.538**2 *bmaj_bwT*bmin_bwT
-sens_bF /= 8.185e-4 * 230.538**2 *  bmaj_bF*bmin_bF
-sens_bT /= 8.185e-4 * 230.538**2 * bmaj_bT*bmin_bT
+# context1['vis'] = ['../ngc5236_8/ngc5236_8_2025.1.00576.L_12m_1_1_co21.ms']
+# fieldID = 71
+# context1['vis'] = ['../ngc5236_8/ngc5236_8_12m+7m_co21.ms/']
+# fieldID = "129,29"
+# galaxy = "ngc5236_8"
+# 
+# context1['vis'] = ['../ngc5236_5/ngc5236_5_12m+7m_co21.ms/']
+# fieldID = "139,29"
+# galaxy = "ngc5236_5"
+# 
+# context1['npix_x'] = 1200
+# context1['npix_y'] = 1200
+# context1["cell"] = "0.125arcsec"
 
-bbwtaper_plot = tradeoff_plot(context1["robusts"], bmaj_bwF, bmin_bwF, sens_bwF,band=True,color='green')
-bbwtaper_mosT = tradeoff_plot(context1["robusts"], bmaj_bwT, bmin_bwT, sens_bwT,band=True,color='blue')
-briggs_plot = tradeoff_plot(context1["robusts"], bmaj_bF, bmin_bF, sens_bF,band=True,color='red')
-briggs_mosT = tradeoff_plot(context1["robusts"], bmaj_bT, bmin_bT, sens_bT,band=True,color='gray')
-pl.legend([bbwtaper_plot, bbwtaper_mosT, briggs_plot, briggs_mosT],
-          ["briggsbwtaper, moswt=F", "briggsbwtaper, moswt=T", "briggs, moswt=F", "briggs, moswt=T"], fontsize=8)
-pl.title("%s imsize=%d, cell=%s"%(galaxy, context1['npix_x'], context1['cell']))
+# phangs test overrides the overrides.
+#context1['npix_x'] = 4250
+#context1['npix_y'] = 4250
+#context1["cell"] = "0.072arcsec"
 
-#pl.xlabel("Sensitivity (mJy/bm)")
-pl.xlabel("Sensitivity (K)")
+context1['vis'] = ['/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0253_1/ngc0253_1_12m+7m_co21.ms/']
+galaxy = "ngc0253_1"
+context1['npix_x'] = 4300
+context1['npix_y'] = 4300
+context1["cell"] = "0.15arcsec"
+make_plots(context1, galaxy)
 
-pl.savefig("%s_beamsize_vs_sensitivity.png"%(galaxy), dpi=300)
 
-pl.show()
-
-print("meh")
+print("done")
