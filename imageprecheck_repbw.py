@@ -773,6 +773,8 @@ context1['npix_y'] = 1000
 context1["cell"] = "0.2arcsec"
 
 for i, vis in enumerate(viss):
+    context1['frac_bw'] = 1./230 # 1 GHz spw
+    context1['moswt'] = False
     context1['vis'] = [vis]
     galaxy = galaxies[i]
     make_plots(context1, galaxy)
@@ -801,16 +803,16 @@ for i, vis in enumerate(viss):
 # context1["cell"] = "0.125arcsec"
 
 # phangs test overrides the overrides.
-#context1['npix_x'] = 4250
-#context1['npix_y'] = 4250
-#context1["cell"] = "0.072arcsec"
+# context1['npix_x'] = 4250
+# context1['npix_y'] = 4250
+# context1["cell"] = "0.072arcsec"
 
-context1['vis'] = ['/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0253_1/ngc0253_1_12m+7m_co21.ms/']
-galaxy = "ngc0253_1"
-context1['npix_x'] = 4300
-context1['npix_y'] = 4300
-context1["cell"] = "0.15arcsec"
-make_plots(context1, galaxy)
+# context1['vis'] = ['/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0253_1/ngc0253_1_12m+7m_co21.ms/']
+# galaxy = "ngc0253_1"
+# context1['npix_x'] = 4300
+# context1['npix_y'] = 4300
+# context1["cell"] = "0.15arcsec"
+# make_plots(context1, galaxy)
 
 
 print("done")
