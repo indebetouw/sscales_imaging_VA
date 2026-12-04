@@ -192,3 +192,19 @@ ngc0300_9	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    2	ngc0300/splitms/ui
 ngc0300_9	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    3	ngc0300/splitms/uid___A002_X1305409_X75c6.ms.split.cal
 ngc0300_9	        2025.1.00576.L	/^((?!_FluxRef).)*/	7m	    4	ngc0300/splitms/uid___A002_X1305409_Xbd59.ms.split.cal
 ngc0300_9	        2025.1.00576.L	/^((?!_FluxRef).)*/	tp	    1	ngc0300/splitms/member.uid___A001_X383d_X476
+
+ngc0253_1               2025.1.00576.L  /^((?!_FluxRef).)*/     12m_1   1       ngc253/sscales/ngc253_1/uid___A002_X134b3d1_X13c3b.ms.split.cal
+ngc0253_1               2025.1.00576.L  /^((?!_FluxRef).)*/     12m_1   2       ngc253/sscales/ngc253_1/uid___A002_X139fbe0_X710d.ms.split.cal
+ngc0253_1               2025.1.00576.L  /^((?!_FluxRef).)*/     12m_2   1       ngc253/sscales/ngc253_1/uid___A002_X13786d6_X7071.ms.split.cal
+ngc0253_1               2025.1.00576.L  /^((?!_FluxRef).)*/     12m_2   2       ngc253/sscales/ngc253_1/uid___A002_X137905e_X8612.ms.split.cal
+ngc0253_1               2025.1.00576.L  /^((?!_FluxRef).)*/     7m          1   ngc253/sscales/ngc253_1/uid___A002_X131acd3_X16a16.ms.split.cal
+ngc0253_1               2025.1.00576.L  /^((?!_FluxRef).)*/     7m          2   ngc253/sscales/ngc253_1/uid___A002_X131acd3_X1e7c5.ms.split.cal
+ngc0253_1               2025.1.00576.L  /^((?!_FluxRef).)*/     7m          3   ngc253/sscales/ngc253_1/uid___A002_X131e84e_X1b3f.ms.split.cal
+ngc0253_1               2025.1.00576.L  /^((?!_FluxRef).)*/     7m          4   ngc253/sscales/ngc253_1/uid___A002_X131e84e_X2667.ms.split.cal
+ngc0253_1               2025.1.00576.L  /^((?!_FluxRef).)*/     7m          5   ngc253/sscales/ngc253_1/uid___A002_X131e84e_X2cbd.ms.split.cal
+ngc0253_1               2025.1.00576.L  /^((?!_FluxRef).)*/     7m          6   ngc253/sscales/ngc253_1/uid___A002_X131e84e_Xa664.ms.split.cal
+ngc0253_1               2025.1.00576.L  /^((?!_FluxRef).)*/     tp          1   ngc253/sscales/ngc253_1/member.uid___A001_X3839_X203
+#ngc0253_1              2025.1.00576.L  /^((?!_FluxRef).)*/     tp          2   ngc253/sscales/ngc253_1/member.uid___A001_X3845_X8bb
+
+
+
