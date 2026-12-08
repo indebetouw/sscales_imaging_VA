@@ -160,9 +160,9 @@ cont_product    cont      {'freq_ranges_ghz':[[214.87,216.83],[217.51,219.36],[2
 interf_config   12m       {'array_tags':['12m_1','12m_2']}
 interf_config   12m       {'clean_scales_arcsec':[0,1,2.5,5.0]}
 
-# interf_config   12m+7m    {'array_tags':['12m_1','12m_2','7m']}
+interf_config   12m+7m    {'array_tags':['12m_1','12m_2','7m']}
 # NGC300 doesn't have _2
-interf_config   12m+7m    {'array_tags':['12m_1','7m']}
+#interf_config   12m+7m    {'array_tags':['12m_1','7m']}
 # interf_config   12m+7m    {'clean_scales_arcsec':[0,1,2.5,5.0,10.0]}
 interf_config   	  12m+7m    {'clean_scales_auto':True,'clean_scales_auto_factor':3.}
 interf_config   	  12m+7m    {'clean_scales_max_las_fraction':0.5}

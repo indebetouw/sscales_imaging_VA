@@ -383,10 +383,10 @@ if [[ -z "${SLURM_JOB_ID:-}" ]]; then
         staged_ms_exists "${target_cli}" "${product_cli}"; then
         echo "Staged MS already exists for ${job_tag}; skipping S submission."
         STAGE_ID=""
-    elif { [[ -z "${first_stage_to_rerun}" ]] || (( stage_rank["${first_stage_to_rerun}"] > stage_rank["S"] )); } && \
-        assembled_products_exist "${target_cli}" "${product_cli}"; then
-        echo "Assembled products already exist for ${job_tag}; skipping S submission."
-        STAGE_ID=""
+    #elif { [[ -z "${first_stage_to_rerun}" ]] || (( stage_rank["${first_stage_to_rerun}"] > stage_rank["S"] )); } && \
+    #    assembled_products_exist "${target_cli}" "${product_cli}"; then
+    #    echo "Assembled products already exist for ${job_tag}; skipping S submission."
+    #    STAGE_ID=""
     else
         export stagestring='S'
         submit_sbatch STAGE_ID --parsable --ntasks=1 --job-name="${job_tag}_stage" "$0" "${target_cli}" "${product_cli}"

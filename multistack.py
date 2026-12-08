@@ -36,7 +36,7 @@ elif len(base_files) > 1:
 
 faint_hdus = []
 for faintline in faintlines:
-    faint_files = glob(f"{ddir}/{cloud}*{faintline}.fits")
+    faint_files = glob(f"{ddir}/{cloud}*{faintline}_regrid.fits")
     if len(faint_files) == 0:
         raise FileNotFoundError(f"No faint files found for {cloud} {faintline}")
     elif len(faint_files) > 1:
@@ -48,48 +48,65 @@ peak_base = np.nanmax(base_hdu.data,axis=0)
 
 
 def imshift(hdu1,hdu2):
-    assert(hdu1.header['crval1']==hdu2.header['crval1'])
-    assert(hdu1.header['crval2']==hdu2.header['crval2'])
-    assert(hdu1.header['cdelt1']==hdu2.header['cdelt1'])
-    assert(hdu1.header['cdelt2']==hdu2.header['cdelt2'])
+    # Shift hdu2 to the grid of hdu1, assuming they have the same WCS and pixel scale.
+    assert np.isclose(float(hdu1.header['crval1']), float(hdu2.header['crval1']))
+    assert np.isclose(float(hdu1.header['crval2']), float(hdu2.header['crval2']))
+    assert np.isclose(float(hdu1.header['crval3']), float(hdu2.header['crval3']))
+    assert np.isclose(float(hdu1.header['cdelt1']), float(hdu2.header['cdelt1']))
+    assert np.isclose(float(hdu1.header['cdelt2']), float(hdu2.header['cdelt2']))
+    assert np.isclose(float(hdu1.header['cdelt3']), float(hdu2.header['cdelt3']))
 
+    crpix3_hdu1 = hdu1.header['crpix3']
     crpix1_hdu1 = hdu1.header['crpix1']
     crpix2_hdu1 = hdu1.header['crpix2']
+    crpix3_hdu2 = hdu2.header['crpix3']
     crpix1_hdu2 = hdu2.header['crpix1']
     crpix2_hdu2 = hdu2.header['crpix2']
 
+    offset_k = crpix3_hdu1 - crpix3_hdu2
     offset_i = crpix1_hdu1 - crpix1_hdu2
     offset_j = crpix2_hdu1 - crpix2_hdu2
 
     # CRPIX coordinates refer to a one-pixel-centered grid; the pixel
     # displacement must therefore be integral for corresponding pixels.
+    if not np.isclose(offset_k, round(offset_k)):
+        raise ValueError("CRPIX3 difference is not an integer pixel offset")
     if not np.isclose(offset_i, round(offset_i)):
         raise ValueError("CRPIX1 difference is not an integer pixel offset")
     if not np.isclose(offset_j, round(offset_j)):
         raise ValueError("CRPIX2 difference is not an integer pixel offset")
 
+    offset_k = int(round(offset_k))
     offset_i = int(round(offset_i))
     offset_j = int(round(offset_j))
+    print(f"Shifting hdu2 to hdu1 grid: offset_k={offset_k}, offset_j={offset_j}, offset_i={offset_i}")
 
     s1 = hdu1.data.shape
     s2 = hdu2.data.shape
     if len(s1) < 3 or len(s2) < 3:
         raise ValueError("hdu1 and hdu2 data must have spectral and two spatial dimensions")
-    if s1[0] != s2[0]:
-        raise ValueError("hdu1 and hdu2 have different spectral shapes")
 
     new2 = np.zeros(s1, dtype=hdu2.data.dtype)
 
-    # hdu2[:, i, j] corresponds to hdu1[:, i + offset_i, j + offset_j]
-    for i in range(s2[1]):
-        target_i = i + offset_i
-        if target_i < 0 or target_i >= s1[1]:
-            continue
-        for j in range(s2[2]):
-            target_j = j + offset_j
-            if target_j < 0 or target_j >= s1[2]:
-                continue
-            new2[:, target_i, target_j] = hdu2.data[:, i, j]
+    def overlap_slices(src_len, dst_len, offset):
+        # src[index] maps to dst[index + offset]
+        src_start = max(0, -offset)
+        src_stop = min(src_len, dst_len - offset)
+        if src_stop <= src_start:
+            return None, None
+        dst_start = src_start + offset
+        dst_stop = src_stop + offset
+        return slice(src_start, src_stop), slice(dst_start, dst_stop)
+
+    src_k, dst_k = overlap_slices(s2[0], s1[0], offset_k)
+    src_i, dst_i = overlap_slices(s2[1], s1[1], offset_i)
+    src_j, dst_j = overlap_slices(s2[2], s1[2], offset_j)
+
+    if src_k is None or src_i is None or src_j is None:
+        return new2
+
+    # hdu2[k, i, j] corresponds to hdu1[k + offset_k, i + offset_i, j + offset_j]
+    new2[dst_k, dst_i, dst_j] = hdu2.data[src_k, src_i, src_j]
 
     return new2
 
@@ -187,10 +204,10 @@ lines_info = [(baseline, base_hdu)] + list(zip(faintlines, faint_hdus))
 stacked_peak_intensity = {line: np.full(nbin, np.nan) for line, _ in lines_info}
 
 for panel_index, (line, cube_hdu) in enumerate(lines_info):
-    if cube_hdu.data.shape[1:] != base_hdu.data.shape[1:]:
-        cube_hdudata = imshift(base_hdu, cube_hdu)
-    else:
-        cube_hdudata = cube_hdu.data
+    #if line != baseline:
+    #    cube_hdudata = imshift(base_hdu, cube_hdu)
+    #else:
+    cube_hdudata = cube_hdu.data
 
     velocity = velocity_axis(cube_hdu)
     if velshift:

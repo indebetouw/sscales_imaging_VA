@@ -10,22 +10,13 @@ from datetime import datetime, timezone
 from astropy.io import fits
 from casatasks import casalog
 
-# Initialize mpicasa lazily so skipped chunks can exit cleanly without
-# triggering MPI abnormal-termination handling.
-_mpi_initialized = False
-
 
 def init_mpi_if_needed():
-    global _mpi_initialized
-    if _mpi_initialized:
-        return
-
+    """Initialize CASA MPI for the real imaging branch only."""
     import casampi.private.start_mpi  # noqa: F401
     from casampi.MPIEnvironment import MPIEnvironment
 
-    # TODO hook up the logger correctly
     print("MPI server rank list: {}".format(MPIEnvironment.mpi_server_rank_list()))
-    _mpi_initialized = True
 
 
 def emit_startup_sentinel():
@@ -285,10 +276,6 @@ if do_imaging:
     else:
         raise ValueError(f"Unsupported imaging_method for skip guard: {imaging_method}")
     
-    # Under mpirun, even a skip-only path should initialize MPI to avoid
-    # PRTE treating rank-0 early exit as abnormal termination.
-    init_mpi_if_needed()
-
     if os.path.exists(expected_chunk_image):
         existing_image = expected_chunk_image
         print(f"Chunk {chunk_num} already imaged: {existing_image}")
@@ -303,6 +290,7 @@ if do_imaging:
         imr.wipe_imaging(image_root=chunk_image_root, imaging_method=imaging_method)
 
         print(f"Chunk {chunk_num} of {this_imh.nchunks}")
+        init_mpi_if_needed()
         this_imh.run_imaging(do_all=True, chunk_num=chunk_num, 
                             convergence_fracflux=0.001)
 
@@ -426,5 +414,5 @@ if do_derived:
                                     do_strictmask=False, do_broadmask=False,
                                     do_moments=False, do_secondary=True)
 
-        
+
 
