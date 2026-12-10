@@ -93,7 +93,7 @@ def fit_psf(psf_array, temp_psf_file):
 # An imager instance is created in this function and if psf_file is set, a (dummy) psf file is created for later use in fitting the psf to the gridded weights
 ###############################################################################################################################
 
-def retrieve_weights_and_sens(ms, moswt, spw, npix_x, npix_y, cell_x, cell_y, psf_file=None):
+def retrieve_weights_and_sens(ms, moswt, spw, npix_x, npix_y, cell_x, cell_y, psf_file=None, inOneGo=True):
     # Get the desired data
 
     def _angle_to_rad(angle_rec):
@@ -183,7 +183,9 @@ def retrieve_weights_and_sens(ms, moswt, spw, npix_x, npix_y, cell_x, cell_y, ps
 
     gwgts_list = []
     sens_list = []
+    fctr_list = []
 
+    # Natural sensitivity is needed for every OBSID regardless of inOneGo.
     for obsID in obs_ids:
 
         obs_field_ids = _fields_for_obs_id(obsID)
@@ -192,6 +194,7 @@ def retrieve_weights_and_sens(ms, moswt, spw, npix_x, npix_y, cell_x, cell_y, ps
 
         # Use the TARGET field closest to the target-mosaic center as phasecenter.
         fctr = _closest_target_field_to_mosaic_center(ms,fields=obs_field_ids)
+        fctr_list.append(fctr)
 
         # first select single field for sensitivity (apply nyquist factor later for mosaics)
         im.selectvis(vis=ms, field=fctr, spw=spw, observation=obsID)
@@ -199,38 +202,56 @@ def retrieve_weights_and_sens(ms, moswt, spw, npix_x, npix_y, cell_x, cell_y, ps
         im.defineimage(nx=npix_x, ny=npix_y, cellx=cell_y, celly=cell_y, mode='mfs', phasecenter=fctr)
         im.weight("uniform") # this is necessary to fill the weight grid; must be anything other than natural to trigger
 
-        # these weights are already good for moswt=T
-        # if there's only one field per obsID, then these weights are also good for moswt=F (because T/F are the same)
-        if (moswt==True) or (moswt==False and len(obs_field_ids)==1):
+        # these weights are already good for moswt=True and inOneGo=False.
+        # For one field, they are also good for moswt=False.
+        if inOneGo==False and ((moswt==True) or (moswt==False and len(obs_field_ids)==1)):
             gwgts = np.squeeze(im.getweightgrid())
 
         # now the natural sensitivity for this field
         im.weight("natural")
         nat_sens = im.apparentsens()[1] # Second array element is the actual sensitivity in Jy/bm 
+        sens_list.append(nat_sens)
 
-        # if moswt==False, then we need to get the weights for all fields
-        if moswt==False and len(obs_field_ids)>1:
+        # if moswt=False, inOneGo=False, and the OBSID contains multiple fields,
+        # obtain a weight grid for all fields in that OBSID.
+        if inOneGo==False and moswt==False and len(obs_field_ids)>1:
             im.close()
             im.selectvis(vis=ms, field=obs_field_ids, spw=spw, observation=obsID)
             im.defineimage(nx=npix_x, ny=npix_y, cellx=cell_y, celly=cell_y, mode='mfs', phasecenter=fctr)
-            # refill weight grid in new tool instance
             im.weight("uniform")
             gwgts = np.squeeze(im.getweightgrid())
 
-        # pl.clf()
-        # pl.plot(gwgts,'.')
-        # pl.show(block=True)
+        if inOneGo==False:
+            gwgts_list.append(gwgts)
 
-        gwgts_list.append(gwgts)
-        sens_list.append(nat_sens)
-
-        if psf_file and obsID == obs_ids[-1]:  # only make the psf for the last obsID
-            im.makeimage(type='psf', image=psf_file)  # Note that this is still just a dummy psf with the correct dimensions; the data contents don't matter
-            # also leave the imager tool open because it gets used later in fitpsf - not sure that's a great design, 
-            # probably better to re-instantiate it for fitting, later.
+            if psf_file and obsID == obs_ids[-1]:
+                im.makeimage(type='psf', image=psf_file)
+            else:
+                im.close()
         else:
             im.close()
 
+    if inOneGo==True:
+        # CASA inOneGo=True combines all selected OBSIDs into one weight-density grid.
+        if moswt==False:
+            im.selectvis(vis=ms, field=target_ids, spw=spw)
+            phasecenter_field = target_ids[0] if target_ids else fctr_list[0]
+        else:
+            im.selectvis(vis=ms, field=fctr_list, spw=spw)
+            phasecenter_field = fctr_list[0]
+
+        im.defineimage(nx=npix_x, ny=npix_y, cellx=cell_y, celly=cell_y,
+                       mode='mfs', phasecenter=phasecenter_field)
+        im.weight("uniform")
+        gwgts_list = np.squeeze(im.getweightgrid())
+
+        # Combine natural sensitivities from each OBSID in quadrature.
+        sens_list = 1/np.sqrt(np.sum(np.array(sens_list)**(-2)))
+
+        if psf_file:
+            im.makeimage(type='psf', image=psf_file)
+        else:
+            im.close()
 
     return gwgts_list, sens_list
 
@@ -275,6 +296,7 @@ def imageprecheck(context, plot=False):
 
     # List of measurement sets being considered; should be in PL context already
     vis = context['vis']
+    inOneGo = context.get('inOneGo', True)
 
     # Target field for rep target
     # In the case of a mosaic, this should be the single field located closest to the psfphasecenter
@@ -464,7 +486,7 @@ def imageprecheck(context, plot=False):
         # Check if this is the last measurement set; if so, keep the imager open so we can make a temp psf
         if i == len(vis)-1:
             # Get the weights and natural sensitivity and put in lists
-            gwgts_tmp, nat_sens_tmp = retrieve_weights_and_sens(ms, moswt, spw_str_repbw, npix_x, npix_y, cell_x, cell_y, psf_file=temp_psf_file)
+            gwgts_tmp, nat_sens_tmp = retrieve_weights_and_sens(ms, moswt, spw_str_repbw, npix_x, npix_y, cell_x, cell_y, psf_file=temp_psf_file, inOneGo=inOneGo)
             # if there are multiple obsIDs in the MS, retrieve_weights_and_sens will return 
             # a list of weights and sensitivities, one for each obsID
             if isinstance(gwgts_tmp, list):
@@ -475,13 +497,10 @@ def imageprecheck(context, plot=False):
                 gwgts_list.append(gwgts_tmp)
                 nat_sens_list.append(nat_sens_tmp)
 
-            # Note that this is still just a dummy psf with the correct dimensions; the data contents don't matter
-            im.makeimage(type='psf', image=temp_psf_file)
-
         # If not, don't keep the imager open so that the data doesn't accidentally accumulate with multiple selection calls
         else:
             # Get the weights and natural sensitivity and put in lists
-            gwgts_tmp, nat_sens_tmp = retrieve_weights_and_sens(ms, moswt, spw_str_repbw, npix_x, npix_y, cell_x, cell_y, psf_file=None)
+            gwgts_tmp, nat_sens_tmp = retrieve_weights_and_sens(ms, moswt, spw_str_repbw, npix_x, npix_y, cell_x, cell_y, psf_file=None, inOneGo=inOneGo)
             if isinstance(gwgts_tmp, list):
                 for j in range(len(gwgts_tmp)):
                     gwgts_list.append(gwgts_tmp[j])
@@ -509,7 +528,7 @@ def imageprecheck(context, plot=False):
 
     # Make lists to hold the psf and sensitivity factor list for each robust value
     robust_psf_list_repbw = []
-    robust_sens_factor_list = [] # this will be a list of lists
+    robust_sens_factor_list = []  # this will be a list of lists
 
     # Loop over robust values
     for robust in robusts:
