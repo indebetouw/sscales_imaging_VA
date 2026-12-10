@@ -692,11 +692,11 @@ def make_plots(context1, galaxy):
     # calculate beams, and make beam as a function of robust plot
     pl.clf()
     # briggsbwtaper, moswt=F
-    robusts, bmaj_bwF, bmin_bwF, sens_bwF = imageprecheck(context1)
-    bbwtaper_plot = resolution_plot(context1["robusts"], bmaj_bwF, bmin_bwF, sens_bwF,band=True,color='green')
+    #robusts, bmaj_bwF, bmin_bwF, sens_bwF = imageprecheck(context1)
+    #bbwtaper_plot = resolution_plot(context1["robusts"], bmaj_bwF, bmin_bwF, sens_bwF,band=True,color='green')
     
     # briggsbwtaper, moswt=T
-    #context1['moswt'] = True
+    context1['moswt'] = True
     #robusts, bmaj_bwT, bmin_bwT, sens_bwT = imageprecheck(context1)
     #mosT_plot = resolution_plot(context1["robusts"], bmaj_bwT, bmin_bwT, sens_bwT,ls=':',band=True,color='blue')
     
@@ -712,21 +712,20 @@ def make_plots(context1, galaxy):
     robusts, bmaj_bT, bmin_bT, sens_bT = imageprecheck(context1)
     briggs_mosT = resolution_plot(context1["robusts"], bmaj_bT, bmin_bT, sens_bT,ls='-.',band=True,color='gray')
     
-    #pl.legend([bbwtaper_plot, mosT_plot, briggs_plot, briggs_mosT], 
-    #          ["briggsbwtaper, moswt=F", "briggsbwtaper, moswt=T", "briggs, moswt=F", "briggs, moswt=T"], fontsize=8)
+    pl.legend([bbwtaper_plot, mosT_plot, briggs_plot, briggs_mosT], 
+              ["briggsbwtaper, moswt=F", "briggsbwtaper, moswt=T", "briggs, moswt=F", "briggs, moswt=T"], fontsize=8)
         
     # ngc253_1 from gracetest_imaging_report.html
     #grobust = np.array([-2.0, -1.0, -0.5, 0.0, 0.5, 1.0, 2.0])
     #gbmaj = np.array([0.722, 0.722, 0.729, 0.765, 0.903, 1.072, 1.161])
     #gbmin = np.array([0.604, 0.604, 0.606, 0.632, 0.714, 0.863, 0.939])
-    t=Table.read("ngc253_1_test_imaging_summary_bbw_mF.csv")
-    grobust = t['robust']
-    gbmaj = t['bmaj_arcsec']
-    gbmin = t['bmin_arcsec']
+    t=Table.read("ngc253_1_TM11_test_imaging_summary_brgs_mF.csv")
+    pl.plot(t['robust'], t['bmaj_arcsec'], '*', color='r')
+    pl.plot(t['robust'], t['bmin_arcsec'], '*', color='r')
 
-    pl.plot(grobust, gbmaj, '*', color='k')
-    pl.plot(grobust, gbmin, '*', color='k')
-
+    t=Table.read("ngc253_1_TM11_test_imaging_summary_brgs_mT.csv")
+    pl.plot(t['robust'], t['bmaj_arcsec'], '*', color='k')
+    pl.plot(t['robust'], t['bmin_arcsec'], '*', color='k')
 
     pl.title("%s imsize=%d, cell=%s"%(galaxy, context1['npix_x'], context1['cell']))
     pl.savefig("%s_beamsize_vs_robust.png"%(galaxy), dpi=300)
@@ -842,8 +841,9 @@ context1["cell"] = "0.15arcsec"
 # context1['npix_y'] = 4250
 # context1["cell"] = "0.072arcsec"
 
-context1['vis'] = ['/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0253_1/ngc0253_1_12m+7m_co21.ms/']
-galaxy = "ngc0253_1"
+#context1['vis'] = ['/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0253_1/ngc0253_1_12m+7m_co21.ms/']
+context1['vis'] = ['/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0253_1/ngc0253_1_2025.1.00576.L_12m_1_1_co21.ms/']
+galaxy = "ngc0253_1_TM1_EB1"
 context1['npix_x'] = 1000
 context1['npix_y'] = 1000
 context1["cell"] = "0.25arcsec"
