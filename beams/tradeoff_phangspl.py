@@ -25,7 +25,7 @@ this_tih = tih.TestImagingHandler(key_handler=this_kh)
 
 gal="ngc0253_1"
 config = "12m+7m"
-config= "12m"
+#config= "12m"
 
 #this_tih.set_targets(only=['ngc0253_1','ngc0253_2','ngc0253_3','ngc0253_4','ngc0253_6','ngc0253_5','ngc0253_7','ngc0253_8','ngc0253_9','ngc0253_10','ngc0253_11','ngc0253_12','ngc0253_13'])
 this_tih.set_targets(only=[gal]) #,'ngc7793_2','ngc7793_3','ngc7793_4','ngc7793_5'])

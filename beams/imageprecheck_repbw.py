@@ -707,83 +707,113 @@ def resolution_plot(robusts, robust_major_axes, robust_minor_axes, robust_mean_b
 
 
 
-def make_plots(context1, galaxy):
+def make_plots(context1, galaxy, dobbw=True):
     # calculate beams, and make beam as a function of robust plot
     pl.clf()
-    # briggsbwtaper, moswt=F
-    #robusts, bmaj_bwF, bmin_bwF, sens_bwF = imageprecheck(context1)
-    #bbwtaper_plot = resolution_plot(context1["robusts"], bmaj_bwF, bmin_bwF, sens_bwF,band=True,color='green')
-    
-    # briggsbwtaper, moswt=T
-    context1['moswt'] = True
-    #robusts, bmaj_bwT, bmin_bwT, sens_bwT = imageprecheck(context1)
-    #mosT_plot = resolution_plot(context1["robusts"], bmaj_bwT, bmin_bwT, sens_bwT,ls=':',band=True,color='blue')
-    
+    if dobbw:
+        # briggsbwtaper, moswt=F
+        robusts, bmaj_bwF, bmin_bwF, sens_bwF = imageprecheck(context1)
+        bbwtaper_plot = resolution_plot(context1["robusts"], bmaj_bwF, bmin_bwF, sens_bwF, band=True, color='green')
+
+        # briggsbwtaper, moswt=T
+        context1['moswt'] = True
+        robusts, bmaj_bwT, bmin_bwT, sens_bwT = imageprecheck(context1)
+        mosT_plot = resolution_plot(context1["robusts"], bmaj_bwT, bmin_bwT, sens_bwT, ls=':', band=True, color='blue')
+
     # briggs, moswt=F
     context1['frac_bw'] = 0
     context1['moswt'] = False
     robusts, bmaj_bF, bmin_bF, sens_bF = imageprecheck(context1)
-    briggs_plot = resolution_plot(context1["robusts"], bmaj_bF, bmin_bF, sens_bF,ls='--',band=True,color='red')
-    
+    briggs_plot = resolution_plot(context1["robusts"], bmaj_bF, bmin_bF, sens_bF, ls='--', band=True, color='red')
+
     # briggs, moswt=T
     context1['frac_bw'] = 0
     context1['moswt'] = True
     robusts, bmaj_bT, bmin_bT, sens_bT = imageprecheck(context1)
-    briggs_mosT = resolution_plot(context1["robusts"], bmaj_bT, bmin_bT, sens_bT,ls='-.',band=True,color='gray')
-    
-    pl.legend([bbwtaper_plot, mosT_plot, briggs_plot, briggs_mosT], 
-              ["briggsbwtaper, moswt=F", "briggsbwtaper, moswt=T", "briggs, moswt=F", "briggs, moswt=T"], fontsize=8)
-        
-    # ngc253_1 from gracetest_imaging_report.html
-    #grobust = np.array([-2.0, -1.0, -0.5, 0.0, 0.5, 1.0, 2.0])
-    #gbmaj = np.array([0.722, 0.722, 0.729, 0.765, 0.903, 1.072, 1.161])
-    #gbmin = np.array([0.604, 0.604, 0.606, 0.632, 0.714, 0.863, 0.939])
-    t=Table.read("ngc253_1_TM11_test_imaging_summary_brgs_mF.csv")
-    pl.plot(t['robust'], t['bmaj_arcsec'], '*', color='r')
-    pl.plot(t['robust'], t['bmin_arcsec'], '*', color='r')
+    briggs_mosT = resolution_plot(context1["robusts"], bmaj_bT, bmin_bT, sens_bT, ls='-.', band=True, color='gray')
 
-    t=Table.read("ngc253_1_TM11_test_imaging_summary_brgs_mT.csv")
-    pl.plot(t['robust'], t['bmaj_arcsec'], '*', color='k')
-    pl.plot(t['robust'], t['bmin_arcsec'], '*', color='k')
+    if dobbw:
+        pl.legend([bbwtaper_plot, mosT_plot, briggs_plot, briggs_mosT],
+                  ["briggsbwtaper, moswt=F", "briggsbwtaper, moswt=T", "briggs, moswt=F", "briggs, moswt=T"], fontsize=8)
+    else:
+        pl.legend([briggs_plot, briggs_mosT],
+                  ["briggs, moswt=F", "briggs, moswt=T"], fontsize=8)
 
-    pl.title("%s imsize=%d, cell=%s"%(galaxy, context1['npix_x'], context1['cell']))
-    pl.savefig("%s_beamsize_vs_robust.png"%(galaxy), dpi=300)
-    
-    
+    # Comparison tables from tradeoff_phangspl:
+    csvfiles = galaxy + "_test_imaging_summary" + np.array(["_brgs_mF.csv", "_brgs_mT.csv"])
+    cols = ['r', 'k']
+    for j, csvfile in enumerate(csvfiles):
+        if os.path.exists(csvfile):
+            t = Table.read(csvfile)
+            pl.plot(t['robust'], t['bmaj_arcsec'], '*', color=cols[j])
+            pl.plot(t['robust'], t['bmin_arcsec'], '*', color=cols[j])
+        else:
+            print("%s not found; skipping comparison table plotting" % (csvfile))
+
+    pl.title("%s imsize=%d, cell=%s" % (galaxy, context1['npix_x'], context1['cell']))
+    pl.savefig("%s_beamsize_vs_robust.png" % (galaxy), dpi=300)
+
     # now make beam/sensitivity tradeoff plot
     pl.clf()
-    
-    bbwtaper_plot = tradeoff_plot(context1["robusts"], bmaj_bwF, bmin_bwF, sens_bwF,band=True,color='green')
-    bbwtaper_mosT = tradeoff_plot(context1["robusts"], bmaj_bwT, bmin_bwT, sens_bwT,band=True,color='blue')
-    briggs_plot = tradeoff_plot(context1["robusts"], bmaj_bF, bmin_bF, sens_bF,band=True,color='red')
-    briggs_mosT = tradeoff_plot(context1["robusts"], bmaj_bT, bmin_bT, sens_bT,band=True,color='gray')
-    pl.legend([bbwtaper_plot, bbwtaper_mosT, briggs_plot, briggs_mosT],
-              ["briggsbwtaper, moswt=F", "briggsbwtaper, moswt=T", "briggs, moswt=F", "briggs, moswt=T"], fontsize=8)
-    pl.title("%s imsize=%d, cell=%s"%(galaxy, context1['npix_x'], context1['cell']))
+
+    if dobbw:
+        bbwtaper_plot = tradeoff_plot(context1["robusts"], bmaj_bwF, bmin_bwF, sens_bwF, band=True, color='green')
+        bbwtaper_mosT = tradeoff_plot(context1["robusts"], bmaj_bwT, bmin_bwT, sens_bwT, band=True, color='blue')
+    briggs_plot = tradeoff_plot(context1["robusts"], bmaj_bF, bmin_bF, sens_bF, band=True, color='red')
+    briggs_mosT = tradeoff_plot(context1["robusts"], bmaj_bT, bmin_bT, sens_bT, band=True, color='gray')
+
+    if dobbw:
+        pl.legend([bbwtaper_plot, bbwtaper_mosT, briggs_plot, briggs_mosT],
+                  ["briggsbwtaper, moswt=F", "briggsbwtaper, moswt=T", "briggs, moswt=F", "briggs, moswt=T"], fontsize=8)
+    else:
+        pl.legend([briggs_plot, briggs_mosT],
+                  ["briggs, moswt=F", "briggs, moswt=T"], fontsize=8)
+
+    # Comparison tables from tradeoff_phangspl:
+    for j, csvfile in enumerate(csvfiles):
+        if os.path.exists(csvfile):
+            t = Table.read(csvfile)
+            pl.plot(t['rms']*1000, t['bmaj_arcsec'], '*', color=cols[j])
+            pl.plot(t['rms']*1000, t['bmin_arcsec'], '*', color=cols[j])
+
+    pl.title("%s imsize=%d, cell=%s" % (galaxy, context1['npix_x'], context1['cell']))
     pl.xlabel("Sensitivity (mJy/bm)")
-    pl.savefig("%s_beamsize_vs_sensitivity.png"%(galaxy), dpi=300)
+    pl.savefig("%s_beamsize_vs_sensitivity.png" % (galaxy), dpi=300)
 
-    # now make beam/sensitivity tradeoff plot
+    # now make beam/sensitivity tradeoff plot in K
     pl.clf()
-    # kelvin
-    sens_bwF /= 8.185e-4 * 230.538**2 * bmaj_bwF*bmin_bwF
-    sens_bwT /= 8.185e-4 * 230.538**2 * bmaj_bwT*bmin_bwT
-    sens_bF  /= 8.185e-4 * 230.538**2 * bmaj_bF*bmin_bF
-    sens_bT  /= 8.185e-4 * 230.538**2 * bmaj_bT*bmin_bT
-    
-    bbwtaper_plot = tradeoff_plot(context1["robusts"], bmaj_bwF, bmin_bwF, sens_bwF,band=True,color='green')
-    bbwtaper_mosT = tradeoff_plot(context1["robusts"], bmaj_bwT, bmin_bwT, sens_bwT,band=True,color='blue')
-    briggs_plot = tradeoff_plot(context1["robusts"], bmaj_bF, bmin_bF, sens_bF,band=True,color='red')
-    briggs_mosT = tradeoff_plot(context1["robusts"], bmaj_bT, bmin_bT, sens_bT,band=True,color='gray')
-    pl.legend([bbwtaper_plot, bbwtaper_mosT, briggs_plot, briggs_mosT],
-              ["briggsbwtaper, moswt=F", "briggsbwtaper, moswt=T", "briggs, moswt=F", "briggs, moswt=T"], fontsize=8)
-    pl.title("%s imsize=%d, cell=%s"%(galaxy, context1['npix_x'], context1['cell']))
+
+    if dobbw:
+        sens_bwF /= 8.185e-4 * 230.538**2 * bmaj_bwF * bmin_bwF
+        sens_bwT /= 8.185e-4 * 230.538**2 * bmaj_bwT * bmin_bwT
+    sens_bF /= 8.185e-4 * 230.538**2 * bmaj_bF * bmin_bF
+    sens_bT /= 8.185e-4 * 230.538**2 * bmaj_bT * bmin_bT
+
+    if dobbw:
+        bbwtaper_plot = tradeoff_plot(context1["robusts"], bmaj_bwF, bmin_bwF, sens_bwF, band=True, color='green')
+        bbwtaper_mosT = tradeoff_plot(context1["robusts"], bmaj_bwT, bmin_bwT, sens_bwT, band=True, color='blue')
+    briggs_plot = tradeoff_plot(context1["robusts"], bmaj_bF, bmin_bF, sens_bF, band=True, color='red')
+    briggs_mosT = tradeoff_plot(context1["robusts"], bmaj_bT, bmin_bT, sens_bT, band=True, color='gray')
+
+    if dobbw:
+        pl.legend([bbwtaper_plot, bbwtaper_mosT, briggs_plot, briggs_mosT],
+                  ["briggsbwtaper, moswt=F", "briggsbwtaper, moswt=T", "briggs, moswt=F", "briggs, moswt=T"], fontsize=8)
+    else:
+        pl.legend([briggs_plot, briggs_mosT],
+                  ["briggs, moswt=F", "briggs, moswt=T"], fontsize=8)
+
+    # Comparison tables from tradeoff_phangspl:
+    for j, csvfile in enumerate(csvfiles):
+        if os.path.exists(csvfile):
+            t = Table.read(csvfile)
+            rms_k = t['rms'] * 1000 / (8.185e-4 * 230.538**2 * t['bmaj_arcsec'] * t['bmin_arcsec'])
+            pl.plot(rms_k, t['bmaj_arcsec'], '*', color=cols[j])
+            pl.plot(rms_k, t['bmin_arcsec'], '*', color=cols[j])
+
+    pl.title("%s imsize=%d, cell=%s" % (galaxy, context1['npix_x'], context1['cell']))
     pl.xlabel("Sensitivity (K)")
-    pl.savefig("%s_beamsize_vs_sensitivity_K.png"%(galaxy), dpi=300)
-
-
-
-
+    pl.savefig("%s_beamsize_vs_sensitivity_K.png" % (galaxy), dpi=300)
+    
 
 
 
@@ -801,8 +831,10 @@ context1['rep_spw'] = 0
 # context1['frac_bw'] = 383./230430 # trimmed to vel range 
 context1['frac_bw'] = 1./230 # 1 GHz spw
 context1["robusts"] = np.linspace(-1.5,2,8) # 8
-context1['BufS'] = 3.843
-context1['eff_chan_width'] = 0.781
+#context1['BufS'] = 3.843 # this is only used with eff_chan_width so both can be in km/s
+#context1['eff_chan_width'] = 0.781
+context1['BufS'] = 2.7
+context1['eff_chan_width'] = 2.7
 context1['goal_sens'] = 0.  # mJy/bm;  
 
 ddir = "/lustre/cv/users/rindebet/galaxies/array_reduction/"
@@ -860,13 +892,16 @@ context1["cell"] = "0.15arcsec"
 # context1['npix_y'] = 4250
 # context1["cell"] = "0.072arcsec"
 
-#context1['vis'] = ['/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0253_1/ngc0253_1_12m+7m_co21.ms/']
 context1['vis'] = ['/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0253_1/ngc0253_1_2025.1.00576.L_12m_1_1_co21.ms/']
 galaxy = "ngc0253_1_TM1_EB1"
+
+context1['vis'] = ['/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0253_1/ngc0253_1_12m+7m_co21.ms/']
+galaxy = "ngc0253_1"
+
 context1['npix_x'] = 1000
 context1['npix_y'] = 1000
 context1["cell"] = "0.25arcsec"
-make_plots(context1, galaxy)
+make_plots(context1, galaxy, dobbw=False)
 
 
 print("done")

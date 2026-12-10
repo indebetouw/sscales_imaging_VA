@@ -61,11 +61,11 @@ redo_chunks = False   # TODO bring in as parameter from bash wrapper
 if len(sys.argv) != 6:
     # raise ValueError('SLURM processing requires exactly 3 command line arguments: target, stagestring, job_array_id')
 
-    target= 'ngc0300_6' 
-    stagestring = 'D' 
+    target= 'ngc0253_1' 
+    stagestring = 'S' 
     chunk_num = 0 
-    config = "12m+7m"
-    product = "13co21"
+    config = "12m"
+    product = "co21"
 
 else:
     target = sys.argv[-5]
