@@ -1,23 +1,26 @@
 from astropy.io import fits
 from astropy.stats import sigma_clip
+from astropy import units as u
 from astropy.wcs import WCS
 import numpy as np
+from scipy.ndimage import distance_transform_edt
 import matplotlib.pyplot as pl
 from glob import glob
 pl.ion()
 
 
-baseline = '13co21'
-trimbase = [1,1] # FFS the images arenly the same size
+baseline = 'co21'
+trimbase = [1,1] # FFS the images arent the same size
 
 faintlines = ['C18O10','CS21']
-faintlines = ['c18o21']
+faintlines = ['13co21','c18o21','h2co303']
 cloud = 'ngc5236_8'
 nbin=4
 evenbinsize = False # put same # pixels in each bin, approximately
 velshift = False
 median_spectra = False
-nsigma = 2 # cutoff below which we ignore values in the base line
+show_peak_intensity_map = True # show peak intensity instead of peak velocity
+nsigma = 1.5 # cutoff below which we ignore values in the base line
 
 if median_spectra:
     stack_function = np.nanmedian
@@ -27,7 +30,7 @@ else:
     stack_name = "Mean"
 
 ddir = "/lustre/cv/users/rindebet/galaxies/array_reduction/derived/"+cloud
-base_files = glob(f"{ddir}/{cloud}*{baseline}.fits")
+base_files = glob(f"{ddir}/{cloud}*_{baseline}.fits")
 
 if len(base_files) == 0:
     raise FileNotFoundError(f"No base files found for {cloud} {baseline}")
@@ -113,10 +116,19 @@ def imshift(hdu1,hdu2):
 
 def velocity_axis(cube_hdu):
     channel = np.arange(cube_hdu.data.shape[0])
-    frequency = (
+    axis_values = (
         cube_hdu.header["CRVAL3"]
         + (channel + 1 - cube_hdu.header["CRPIX3"]) * cube_hdu.header["CDELT3"]
     )
+
+    ctype3 = cube_hdu.header.get("CTYPE3", "").strip().upper()
+    if ctype3 in {"VEL", "VELRAD", "VRAD", "VOPT", "VELO"}:
+        # The FITS axis already contains velocities; preserve those values,
+        # converting only their declared unit to match this function's km/s output.
+        cunit3 = cube_hdu.header.get("CUNIT3", "km/s")
+        return (axis_values * u.Unit(cunit3)).to_value(u.km / u.s)
+
+    frequency = axis_values
     restfreq = cube_hdu.header["RESTFRQ"]
     return (restfreq - frequency) / restfreq * 299792.458
 
@@ -136,7 +148,15 @@ def hanning_smooth_wide(spectrum):
     padded = np.pad(spectrum, 2, mode="edge")
     return np.convolve(padded, window, mode="valid")
 
-finite_peak_values = peak_base[np.isfinite(peak_base)]
+# Keep pixels more than biffpix pixels from NaNs, including the image boundary.
+# This mask is used for thresholding, binning, and stacking.
+biffpix = 10
+distance_from_invalid = distance_transform_edt(
+    np.pad(np.isfinite(peak_base), 1, mode="constant", constant_values=False)
+)[1:-1, 1:-1]
+valid_peak_area = distance_from_invalid > biffpix
+
+finite_peak_values = peak_base[valid_peak_area]
 clipped_peak_values = sigma_clip(finite_peak_values, sigma=3, maxiters=3).compressed()
 if len(clipped_peak_values) == 0:
     raise ValueError("peak_base has no finite unmasked pixels for RMS calculation")
@@ -144,7 +164,7 @@ peak_rms = np.sqrt(np.mean(clipped_peak_values**2))
 peak_threshold = nsigma * peak_rms
 print(f"peak_threshold={peak_threshold}")
 
-finite_peak = np.isfinite(peak_base) & (peak_base >= peak_threshold)
+finite_peak = valid_peak_area & (peak_base >= peak_threshold)
 peak_values = np.sort(peak_base[finite_peak])
 npix = len(peak_values)
 
@@ -198,8 +218,15 @@ pl.rcParams["axes.labelsize"] = 8
 pl.rcParams["xtick.labelsize"] = 7
 pl.rcParams["ytick.labelsize"] = 7
 
-fig, axes = pl.subplots(2, 2, sharex=False)
+nrows = 2 + len(faintlines) // 2
+fig, axes = pl.subplots(
+    nrows, 2, sharex=False, figsize=(8, 3 * nrows), constrained_layout=True
+)
 spectra_axes = {baseline: axes[0, 0], faintlines[0]: axes[1, 0]}
+for index, faintline in enumerate(faintlines[1:]):
+    spectra_axes[faintline] = axes[2 + index // 2, index % 2]
+if len(faintlines) % 2 == 0:
+    axes[-1, -1].set_visible(False)
 lines_info = [(baseline, base_hdu)] + list(zip(faintlines, faint_hdus))
 stacked_peak_intensity = {line: np.full(nbin, np.nan) for line, _ in lines_info}
 
@@ -261,7 +288,8 @@ for panel_index, (line, cube_hdu) in enumerate(lines_info):
                 axis.set_title(f"{cloud} stacked spectra")
             axis.legend(title="Mean peak",prop={"size": 8})
 bottom_xlabel = "Velocity offset (km/s)" if velshift else "Velocity (km/s)"
-axes[1, 0].set_xlabel(bottom_xlabel)
+for axis in spectra_axes.values():
+    axis.set_xlabel(bottom_xlabel)
 #pl.yscale("log")
 #pl.ylim(peak_rms/5, None)
 
@@ -274,16 +302,39 @@ for faintline in faintlines:
     )
 axes[1, 1].set_xlabel(f"{stack_name} {baseline} peak (K)")
 axes[1, 1].set_ylabel(f"{stack_name} faint line peak (K)")
+axes[1, 1].axhline(0, color="black", linewidth=1)
 axes[1, 1].legend(fontsize=8)
 
 
 celestial_wcs = WCS(base_hdu.header).celestial
 axes[0, 1].remove()
-velocity_map_axis = pl.subplot(2, 2, 2, projection=celestial_wcs)
-velocity_map_axis.imshow(base_peak_velocity, origin="lower", cmap="jet")
-velocity_map_axis.set_xlabel("RA")
-velocity_map_axis.set_ylabel("Dec")
-pl.colorbar(velocity_map_axis.imshow(base_peak_velocity, origin="lower", cmap="jet"), ax=velocity_map_axis,label="km/s")
+map_axis = fig.add_subplot(axes[0, 1].get_subplotspec(), projection=celestial_wcs)
+if show_peak_intensity_map:
+    map_data = np.where(peak_base >= peak_threshold, peak_base, np.nan)
+    map_label = "Peak intensity (K)"
+else:
+    map_data = base_peak_velocity
+    map_label = "Peak velocity (km/s)"
+map_cmap = pl.get_cmap("jet").copy()
+map_cmap.set_bad("white")
+map_image = map_axis.imshow(map_data, origin="lower", cmap=map_cmap)
+upper_half_peak_mask = finite_peak & (peak_bin >= nbin // 2) & np.isfinite(map_data)
+gray_mask = np.ma.masked_where(
+    ~upper_half_peak_mask,
+    np.full(peak_base.shape, 0.5),
+)
+# map_axis.imshow(
+#     gray_mask,
+#     origin="lower",
+#     cmap="gray",
+#     vmin=0,
+#     vmax=1,
+#     alpha=0.5,
+#     interpolation="nearest",
+# )
+map_axis.set_xlabel("RA")
+map_axis.set_ylabel("Dec")
+pl.colorbar(map_image, ax=map_axis, label=map_label)
 
 
 

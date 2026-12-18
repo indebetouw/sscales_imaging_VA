@@ -24,6 +24,7 @@ this_kh = kh.KeyHandler(master_key=key_file)
 this_tih = tih.TestImagingHandler(key_handler=this_kh)
 
 gal="ngc0253_1"
+gal="ngc0300_8"
 config = "12m+7m"
 #config= "12m"
 

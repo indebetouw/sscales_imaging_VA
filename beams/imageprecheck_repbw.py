@@ -833,36 +833,51 @@ context1['frac_bw'] = 1./230 # 1 GHz spw
 context1["robusts"] = np.linspace(-1.5,2,8) # 8
 #context1['BufS'] = 3.843 # this is only used with eff_chan_width so both can be in km/s
 #context1['eff_chan_width'] = 0.781
-context1['BufS'] = 2.7
-context1['eff_chan_width'] = 2.7
 context1['goal_sens'] = 0.  # mJy/bm;  
+
+
 
 ddir = "/lustre/cv/users/rindebet/galaxies/array_reduction/"
 
 viss = [ddir+'/ngc0300_%d/ngc0300_%d_12m+7m_co21.ms/'%(i,i) for i in range(1,9)]
 galaxies = ["ngc0300_%d"%i for i in range(1,9)]
+context1['BufS'] = 3842. # 5 km/s
+context1['eff_chan_width'] = 1953.
 
-viss = [ddir+'/ngc5236_%d/ngc5236_%d_12m+7m_co21.ms/'%(i,i) for i in range(1,12)]
-galaxies = ["ngc5236_%d"%i for i in range(1,12)]
+
+#viss = [ddir+'/ngc5236_%d/ngc5236_%d_12m+7m_co21.ms/'%(i,i) for i in range(1,12)]
+#galaxies = ["ngc5236_%d"%i for i in range(1,12)]
 
 #viss = [ddir+'/ngc0300_%d/ngc0300_%d_12m+7m_co21.ms/'%(i,i) for i in range(6,7)]
 #galaxies = ["ngc0300_%d"%i for i in range(6,7)]
 
-viss = [ddir+'/ngc5236_4/ngc5236_4_2025.1.00576.L_12m_1_co21.ms/']
-galaxies = ["ngc5236_4"]
-
+#viss = [ddir+'/ngc5236_4/ngc5236_4_2025.1.00576.L_12m_1_co21.ms/']
+#galaxies = ["ngc5236_4"]
 
 
 context1['npix_x'] = 1400
 context1['npix_y'] = 1400
 context1["cell"] = "0.15arcsec"
 
-#for i, vis in enumerate(viss):
-#    context1['frac_bw'] = 1./230 # 1 GHz spw
-#    context1['moswt'] = False
-#    context1['vis'] = [vis]
-#    galaxy = galaxies[i]
-#    make_plots(context1, galaxy)
+context1['frac_bw'] = 1./230 # 1 GHz spw
+context1['moswt'] = False
+context1['vis'] = [ddir+'/ngc0300_8/ngc0300_8_12m+7m_co21.ms/']
+galaxy = 'ngc0300_8'
+
+# phangs PL script runs on 1 channel of MS which is 2.7km/s
+context1['BufS'] = 2.7
+context1['eff_chan_width'] = 2.7
+
+make_plots(context1, galaxy, dobbw=False)
+
+
+
+# for i, vis in enumerate(viss):
+#     context1['frac_bw'] = 1./230 # 1 GHz spw
+#     context1['moswt'] = False
+#     context1['vis'] = [vis]
+#     galaxy = galaxies[i]
+#     make_plots(context1, galaxy)
 
 
 # context1['vis'] = ['/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0300_3/ngc0300_3_2025.1.00576.L_12m_1_1_co21.ms/',
@@ -892,16 +907,21 @@ context1["cell"] = "0.15arcsec"
 # context1['npix_y'] = 4250
 # context1["cell"] = "0.072arcsec"
 
-context1['vis'] = ['/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0253_1/ngc0253_1_2025.1.00576.L_12m_1_1_co21.ms/']
-galaxy = "ngc0253_1_TM1_EB1"
 
-context1['vis'] = ['/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0253_1/ngc0253_1_12m+7m_co21.ms/']
-galaxy = "ngc0253_1"
 
-context1['npix_x'] = 1000
-context1['npix_y'] = 1000
-context1["cell"] = "0.25arcsec"
-make_plots(context1, galaxy, dobbw=False)
+# context1['BufS'] = 2.7
+# context1['eff_chan_width'] = 2.7
+
+# context1['vis'] = ['/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0253_1/ngc0253_1_2025.1.00576.L_12m_1_1_co21.ms/']
+# galaxy = "ngc0253_1_TM1_EB1"
+# 
+# context1['vis'] = ['/lustre/cv/users/rindebet/galaxies/array_reduction/ngc0253_1/ngc0253_1_12m+7m_co21.ms/']
+# galaxy = "ngc0253_1"
+# 
+# context1['npix_x'] = 1000
+# context1['npix_y'] = 1000
+# context1["cell"] = "0.25arcsec"
+# make_plots(context1, galaxy, dobbw=False)
 
 
 print("done")
